@@ -1,0 +1,3 @@
+# No image is defined. Deny the entire context until individual inputs
+# have been reviewed for a specific future build, including hidden files.
+**

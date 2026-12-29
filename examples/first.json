@@ -1,0 +1,70 @@
+{
+  "case_id": "GF-017",
+  "tenant": "DEMO",
+  "mode": "synthetic",
+  "policy": "DEMO-PAY@1",
+  "case_revision": 1,
+  "as_of": "2026-11-03T08:07:00Z",
+  "complete_through": {
+    "bank": "2026-11-03T08:06:50Z",
+    "verification": "2026-11-03T08:02:00Z",
+    "casework": "2026-11-03T08:06:45Z"
+  },
+  "records": [
+    {
+      "id": "EV-001",
+      "kind": "network.endpoint",
+      "occurred_at": "2026-11-03T08:00:00Z",
+      "received_at": "2026-11-03T08:00:01Z",
+      "device": "D-7",
+      "endpoint": "Münster",
+      "physical_position": null
+    },
+    {
+      "id": "EV-002",
+      "kind": "network.endpoint",
+      "occurred_at": "2026-11-03T08:01:00Z",
+      "received_at": "2026-11-03T08:01:01Z",
+      "device": "D-7",
+      "endpoint": "Singapore",
+      "physical_position": null,
+      "proxy_signal": "possible"
+    },
+    {
+      "id": "EV-003",
+      "kind": "beneficiary.new",
+      "occurred_at": "2026-11-03T08:02:00Z",
+      "received_at": "2026-11-03T08:02:02Z",
+      "payee": "BEN-5"
+    },
+    {
+      "id": "EV-004",
+      "kind": "transfer.requested",
+      "occurred_at": "2026-11-03T08:03:00Z",
+      "received_at": "2026-11-03T08:03:02Z",
+      "channel": "web",
+      "intent": "I-017",
+      "payee": "BEN-5",
+      "amount_minor": 125000,
+      "currency": "EUR"
+    },
+    {
+      "id": "EV-005",
+      "kind": "transfer.posted",
+      "occurred_at": "2026-11-03T08:05:00Z",
+      "received_at": "2026-11-03T08:05:02Z",
+      "intent": "I-017",
+      "payee": "BEN-5",
+      "amount_minor": 125000,
+      "currency": "EUR"
+    },
+    {
+      "id": "EV-006",
+      "kind": "case.referred",
+      "occurred_at": "2026-11-03T08:05:30Z",
+      "received_at": "2026-11-03T08:05:32Z",
+      "owner": "fraud-lead",
+      "state": "open"
+    }
+  ]
+}
