@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "phase": "01",
+  "project_name": "geofintrust",
+  "project_version": "0.1.0.dev0",
+  "license": "Apache-2.0",
+  "execution_mode_default": "cpu-only",
+  "optional_accelerator_isolated": true,
+  "supported_python": {
+    "primary": "3.12",
+    "min_inclusive": "3.12",
+    "max_exclusive": "3.15"
+  },
+  "trusted_origins": {
+    "python": [
+      "https://pypi.org/simple/"
+    ],
+    "npm": [
+      "https://registry.npmjs.org/"
+    ],
+    "oci": [
+      "docker.io/postgis/postgis"
+    ]
+  },
+  "tracks": {
+    "runtime": {
+      "lockfile": "supply_chain/locks/runtime.lock.txt",
+      "ecosystem": "python",
+      "status": "approved_locked",
+      "require_hashes": true,
+      "require_wheels": true,
+      "direct_dependencies": [
+        "alembic",
+        "fastapi",
+        "psycopg",
+        "psycopg-binary",
+        "pydantic",
+        "sqlalchemy",
+        "uvicorn"
+      ],
+      "approved_packages": {
+        "alembic": "1.20.1",
+        "annotated-doc": "0.0.7",
+        "annotated-types": "0.9.0",
+        "anyio": "4.16.0",
+        "click": "8.5.1",
+        "fastapi": "0.170.3",
+        "h11": "0.16.0",
+        "idna": "3.22",
+        "mako": "1.4.3",
+        "markupsafe": "3.0.4",
+        "opentelemetry-api": "1.46.2",
+        "psycopg": "3.3.11",
+        "psycopg-binary": "3.3.11",
+        "pydantic": "2.14.4",
+        "pydantic-core": "2.50.5",
+        "sqlalchemy": "2.1.10",
+        "starlette": "1.11.2",
+        "typing-extensions": "4.16.0",
+        "typing-inspection": "0.4.5",
+        "uvicorn": "0.58.0"
+      }
+    },
+    "development": {
+      "lockfile": "supply_chain/locks/development.lock.txt",
+      "ecosystem": "python",
+      "status": "approved_locked",
+      "require_hashes": true,
+      "require_wheels": true,
+      "direct_dependencies": [
+        "pip-audit",
+        "pytest",
+        "ruff"
+      ],
+      "approved_packages": {
+        "boolean-py": "5.0",
+        "cachecontrol": "0.15.0",
+        "certifi": "2026.11.20",
+        "charset-normalizer": "3.5.3",
+        "cyclonedx-python-lib": "11.14.0",
+        "defusedxml": "0.7.1",
+        "filelock": "4.7.0",
+        "idna": "3.22",
+        "iniconfig": "2.3.1",
+        "license-expression": "30.4.4",
+        "markdown-it-py": "4.4.0",
+        "mdurl": "0.1.2",
+        "msgpack": "1.2.4",
+        "packageurl-python": "0.17.6",
+        "packaging": "26.4",
+        "pip-api": "0.0.35",
+        "pip-audit": "2.10.1",
+        "pip-requirements-parser": "32.0.1",
+        "platformdirs": "4.16.0",
+        "pluggy": "1.7.0",
+        "py-serializable": "2.2.0",
+        "pygments": "2.21.1",
+        "pyparsing": "3.3.4",
+        "pytest": "9.2.0",
+        "requests": "2.34.2",
+        "rich": "15.0.0",
+        "ruff": "0.17.8",
+        "sortedcontainers": "2.4.0",
+        "tomli": "2.5.0",
+        "tomli-w": "1.2.0",
+        "typing-extensions": "4.16.0",
+        "urllib3": "2.8.1"
+      }
+    },
+    "research_cpu": {
+      "lockfile": "supply_chain/locks/research-cpu.lock.txt",
+      "ecosystem": "python",
+      "status": "approved_empty_baseline",
+      "require_hashes": true,
+      "require_wheels": true,
+      "direct_dependencies": [],
+      "approved_packages": {}
+    },
+    "research_accel": {
+      "lockfile": "supply_chain/locks/research-accel.lock.txt",
+      "ecosystem": "python",
+      "status": "approved_empty_baseline",
+      "require_hashes": true,
+      "require_wheels": true,
+      "direct_dependencies": [],
+      "approved_packages": {}
+    },
+    "browser": {
+      "lockfile": "supply_chain/locks/browser.lock.json",
+      "ecosystem": "npm",
+      "status": "approved_empty_baseline",
+      "ignore_scripts": true,
+      "approved_packages": {}
+    },
+    "images": {
+      "lockfile": "supply_chain/locks/images.lock.json",
+      "ecosystem": "oci",
+      "status": "approved_locked",
+      "require_digest_pin": true,
+      "approved_images": {
+        "docker.io/postgis/postgis": "sha256:c4c424f996dad4a871e94ec161c8cebe9721e7654d5cef36a3d2b0b94be5d30a"
+      }
+    }
+  },
+  "clean_build_manifest": [
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "alembic.ini",
+    "pyproject.toml",
+    "deployment/postgres/.env.example",
+    "deployment/postgres/compose.yml",
+    "deployment/postgres/init_roles.sh",
+    "examples/README.md",
+    "examples/first.json",
+    "examples/review.md",
+    "examples/update.json",
+    "migrations/env.py",
+    "migrations/script.py.mako",
+    "migrations/versions/0001_initial_storage.py",
+    "migrations/versions/0002_phase03a_remediation.py",
+    "migrations/versions/0003_phase03a_final_remediation.py",
+    "migrations/versions/0004_phase03a_completeness_availability.py",
+    "src/geofintrust/__init__.py",
+    "src/geofintrust/cases/__init__.py",
+    "src/geofintrust/cases/models.py",
+    "src/geofintrust/cases/rules.py",
+    "src/geofintrust/cases/service.py",
+    "src/geofintrust/contracts/__init__.py",
+    "src/geofintrust/contracts/common.py",
+    "src/geofintrust/contracts/events.py",
+    "src/geofintrust/contracts/feature_boundary.py",
+    "src/geofintrust/contracts/governance.py",
+    "src/geofintrust/contracts/ingestion.py",
+    "src/geofintrust/contracts/truth.py",
+    "src/geofintrust/integrations/__init__.py",
+    "src/geofintrust/integrations/http_app.py",
+    "src/geofintrust/operator_cli/__init__.py",
+    "src/geofintrust/operator_cli/__main__.py",
+    "src/geofintrust/operator_cli/cli.py",
+    "src/geofintrust/policies/__init__.py",
+    "src/geofintrust/policies/demo_pay.py",
+    "src/geofintrust/storage/__init__.py",
+    "src/geofintrust/storage/context.py",
+    "src/geofintrust/storage/fingerprint.py",
+    "src/geofintrust/storage/models.py",
+    "src/geofintrust/storage/repository.py",
+    "src/geofintrust/storage/roles.py",
+    "src/geofintrust/storage/truth_store.py",
+    "supply_chain/policy.json",
+    "supply_chain/locks/browser.lock.json",
+    "supply_chain/locks/development.lock.txt",
+    "supply_chain/locks/images.lock.json",
+    "supply_chain/locks/research-accel.lock.txt",
+    "supply_chain/locks/research-cpu.lock.txt",
+    "supply_chain/locks/runtime.lock.txt",
+    "tools/check_kit.py",
+    "tools/check_privacy.py",
+    "tools/check_supply_chain.py",
+    "tools/read_demo.py"
+  ]
+}

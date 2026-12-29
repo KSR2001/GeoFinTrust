@@ -11,13 +11,13 @@ root = Path(__file__).absolute().parents[1]
 documents = {
     "": "AGENTS CLAUDE CONTRIBUTING GeoFinTrust-Full-Plan PROJECT_STATUS README SECURITY",
     "docs": "",
-    "docs/architecture": "AGENT_ACCESS DATA IDENTITY SYSTEM",
+    "docs/architecture": "AGENT_ACCESS DATA IDENTITY SYSTEM THREAT_MODEL",
     "docs/decisions": "DECISIONS",
-    "docs/delivery": "ACCEPTANCE CHARTER DEPENDENCIES DEVELOPMENT_WORKFLOW FIRST_SESSION PHASE_00C_REPORT PHASE_00D_REPORT PHASE_00_REPORT ROADMAP ROADMAP_II",
+    "docs/delivery": "ACCEPTANCE CHARTER DEPENDENCIES DEPENDENCY_PROPOSAL_01 DEVELOPMENT_WORKFLOW FIRST_SESSION PHASE_00C_REPORT PHASE_00D_REPORT PHASE_00_REPORT PHASE_01B_REPORT PHASE_01_REPORT PHASE_02_REPORT PHASE_03A_ADDENDUM_REPORT PHASE_03A_FINAL_CORRECTION_REPORT PHASE_03A_REPORT PHASE_03_REPORT PHASE_04A_ADDENDUM_REPORT PHASE_04A_REPORT PHASE_04_REPORT ROADMAP ROADMAP_II",
     "docs/grc": "CONTROL_LIBRARY GOVERNANCE",
     "docs/guides": "BOOKS HARNESSES SOURCES",
     "docs/research": "DEEP_LEARNING EVALUATION REPORT_PROTOCOL SIMULATION_GIS",
-    "docs/runbooks": "INVESTIGATE OPERATIONS",
+    "docs/runbooks": "INVESTIGATE OPERATIONS STORAGE_OPERATIONS",
     "examples": "README review",
     "templates": "CASE CONTROL DECISION DEPENDENCY MODEL_CARD MODEL_EVALUATION_REGISTER PHASE_REPORT README REFERENCE_NOTE RELEASE",
 }
@@ -136,7 +136,11 @@ for directory, names in documents.items():
         name = posixpath.join(directory, stem + ".md")
         docs[name] = local_file(name).read_text(encoding="utf-8")
 
-assets = {"LICENSE", "examples/first.json", "examples/update.json", "tools/read_demo.py"}
+assets = {
+    "LICENSE", "examples/first.json", "examples/update.json",
+    "pyproject.toml", "supply_chain/policy.json",
+    "tools/check_supply_chain.py", "tools/read_demo.py",
+}
 for name in assets:
     local_file(name)
 

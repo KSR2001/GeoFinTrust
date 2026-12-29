@@ -34,4 +34,4 @@ Read this file and [project status](PROJECT_STATUS.md) first. Treat these notes 
 
 ## Currently available commands
 
-Only the three scripts listed in the README are provided by this planning kit. Read the scripts before running them. Commands prefixed with `gft` in the design are future interfaces. Do not install a similarly named public package or present it as this project.
+Only the four standard-library scripts listed in the README are provided by this planning kit (`read_demo.py`, `check_kit.py`, `check_privacy.py`, and `check_supply_chain.py`). Read the scripts before running them. Commands prefixed with `gft` in the design are future interfaces. Do not install a similarly named public package or present it as this project.

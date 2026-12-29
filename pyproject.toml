@@ -1,0 +1,40 @@
+[project]
+name = "geofintrust"
+version = "0.1.0.dev0"
+description = "Simulation-driven framework for geospatial identity risk, financial fraud investigation and governance"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12,<3.15"
+# Core offline planning kit stays zero-dependency; approved external stacks
+# are installed strictly from hash-pinned lockfiles under supply_chain/locks/.
+dependencies = []
+
+[project.optional-dependencies]
+# Owner-approved Phase 01B Foundation tracks (exact hashes in supply_chain/locks/).
+runtime = [
+  "alembic==1.20.1",
+  "fastapi==0.170.3",
+  "psycopg==3.3.11",
+  "psycopg-binary==3.3.11",
+  "pydantic==2.14.4",
+  "sqlalchemy==2.1.10",
+  "uvicorn==0.58.0",
+]
+dev = [
+  "pip-audit==2.10.1",
+  "pytest==9.2.0",
+  "ruff==0.17.8",
+]
+# Deferred research tracks remain empty until separately approved.
+research-cpu = []
+research-accel = []
+
+[tool.geofintrust.supply_chain]
+policy = "supply_chain/policy.json"
+primary_python = "3.12"
+execution_mode_default = "cpu-only"
+optional_accelerator_isolated = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

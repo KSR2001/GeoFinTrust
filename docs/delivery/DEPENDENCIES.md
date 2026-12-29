@@ -30,7 +30,7 @@ Use non-root services where supported, minimal capabilities, restricted writable
 
 ## Review gates
 
-Phase 01 must verify official package identity against the publisher and source repository, activity and support history, compatibility, licence obligations, resource cost and safer alternatives. Record reproducibility evidence and unknown risks in the [review record](../../templates/DEPENDENCY.md). Online checks remain pending. No package is risk-free.
+Phase 01 must verify official package identity against the publisher and source repository, activity and support history, compatibility, licence obligations, resource cost and safer alternatives. Record reproducibility evidence and unknown risks in the [review record](../../templates/DEPENDENCY.md). Phase 01A and 01B established the owner-approved Foundation runtime, development, and PostGIS image locks in [the Phase 01 dependency record](DEPENDENCY_PROPOSAL_01.md), declared the six separated lock tracks in [supply_chain/policy.json](../../supply_chain/policy.json), and verified hash/digest pinning, clean-room wheel rebuild reproducibility, OSV advisory scans, CycloneDX 1.5 SBOM emission, and tamper rejection via [tools/check_supply_chain.py](../../tools/check_supply_chain.py). Deferred research and browser tracks remain empty pending future phase approvals. No package is risk-free.
 
 Require reviewed changes to each lockfile, reproducible rebuilds, a software bill of materials (SBOM), static code analysis, secret and vulnerability scans and image verification. Before loading a model verify its source, signed manifest, digest, format and schema, then reject mismatches. Document scan coverage and residual risk.
 

@@ -1,0 +1,441 @@
+{
+  "action_status": "none",
+  "actions_performed": [],
+  "as_of": "2026-11-03T08:07:00Z",
+  "case_id": "GF-017",
+  "completeness_summary": "partial_or_stale",
+  "control_assessments": [
+    {
+      "assessed_at": "2026-11-03T08:07:00Z",
+      "assessment_id": "CA-C-VERIFY-GF-017-20261103T080700Z",
+      "clause_locator": "clause-1",
+      "control_id": "C-VERIFY",
+      "effective_from": "2026-10-01T00:00:00Z",
+      "effective_until": "2027-01-01T00:00:00Z",
+      "evidence_ids": [
+        "EV-104",
+        "EV-106"
+      ],
+      "exception_ref": null,
+      "outcome": "INSUFFICIENT_EVIDENCE",
+      "period_end": "2026-11-03T08:05:00Z",
+      "period_start": "2026-11-03T08:00:00Z",
+      "policy_revision": "DEMO-PAY@1",
+      "population_count": 1,
+      "reviewer_role": "payment-operations",
+      "schema_version": "1.0",
+      "scope": "demo web transfers to new beneficiaries",
+      "tenant_id": "DEMO",
+      "test_version": "verify-v1"
+    },
+    {
+      "assessed_at": "2026-11-03T08:07:00Z",
+      "assessment_id": "CA-C-REVIEW-GF-017-20261103T080700Z",
+      "clause_locator": "clause-2",
+      "control_id": "C-REVIEW",
+      "effective_from": "2026-10-01T00:00:00Z",
+      "effective_until": "2027-01-01T00:00:00Z",
+      "evidence_ids": [
+        "EV-104",
+        "EV-106"
+      ],
+      "exception_ref": null,
+      "outcome": "INSUFFICIENT_EVIDENCE",
+      "period_end": "2026-11-03T08:05:00Z",
+      "period_start": "2026-11-03T08:00:00Z",
+      "policy_revision": "DEMO-PAY@1",
+      "population_count": 1,
+      "reviewer_role": "fraud-lead",
+      "schema_version": "1.0",
+      "scope": "demo web transfers to new beneficiaries",
+      "tenant_id": "DEMO",
+      "test_version": "review-v1"
+    },
+    {
+      "assessed_at": "2026-11-03T08:07:00Z",
+      "assessment_id": "CA-C-GEO-GF-017-20261103T080700Z",
+      "clause_locator": "clause-3",
+      "control_id": "C-GEO",
+      "effective_from": "2026-10-01T00:00:00Z",
+      "effective_until": "2027-01-01T00:00:00Z",
+      "evidence_ids": [
+        "EV-102",
+        "EV-103"
+      ],
+      "exception_ref": null,
+      "outcome": "PASS",
+      "period_end": "2026-11-03T08:05:00Z",
+      "period_start": "2026-11-03T08:00:00Z",
+      "policy_revision": "DEMO-PAY@1",
+      "population_count": 2,
+      "reviewer_role": "identity-risk-lead",
+      "schema_version": "1.0",
+      "scope": "demo web transfers to new beneficiaries",
+      "tenant_id": "DEMO",
+      "test_version": "geo-v1"
+    }
+  ],
+  "decision": {
+    "case_id": "GF-017",
+    "decision": "review",
+    "decision_at": "2026-11-03T08:07:00Z",
+    "decision_id": "DEC-GF-017-20261103T080700Z",
+    "evidence_ids": [
+      "EV-101",
+      "EV-102",
+      "EV-103",
+      "EV-104",
+      "EV-106"
+    ],
+    "features_version": "det-rules-v1.0",
+    "intent_ref": "I-017",
+    "policy_revision": "DEMO-PAY@1",
+    "reason_codes": [
+      "MISSING_VERIFICATION_PROOF",
+      "NETWORK_ENDPOINT_CHANGE",
+      "NEW_BENEFICIARY_WEB_TRANSFER",
+      "PHYSICAL_LOCATION_UNKNOWN",
+      "SOURCE_COMPLETENESS_STALE",
+      "UNCERTAIN_PROXY_ENDPOINT"
+    ],
+    "schema_version": "1.0",
+    "score_kind": "rule",
+    "score_status": "available",
+    "score_value": 0.7,
+    "tenant_id": "DEMO",
+    "uncertainty": 0.6
+  },
+  "effective_complete_through_at": "2026-11-03T08:02:00Z",
+  "environment": "synthetic_local",
+  "evidence_pointers": [
+    {
+      "available_at": "2026-11-03T08:00:01Z",
+      "payload_sha256": "78a3bb15b74642b194ce23ef5c693ed97cea9b8e2b289c17e7bbe312d739bd86",
+      "pointer": {
+        "evidence_id": "EV-101",
+        "occurred_at": "2026-11-03T08:00:00Z",
+        "received_at": "2026-11-03T08:00:01Z",
+        "record_kind": "auth.login",
+        "retention_class": "standard_audit",
+        "schema_version": "1.0",
+        "sensitivity_class": "synthetic",
+        "source": "demo-idp",
+        "tenant_id": "DEMO"
+      },
+      "trace_id": "GF-017"
+    },
+    {
+      "available_at": "2026-11-03T08:00:01Z",
+      "payload_sha256": "fc6dd4adcc9662dd9e54928f07b2b859aa1ebdcf82cc6848c9fc8363e4f8d9e3",
+      "pointer": {
+        "evidence_id": "EV-102",
+        "occurred_at": "2026-11-03T08:00:00Z",
+        "received_at": "2026-11-03T08:00:01Z",
+        "record_kind": "network.endpoint",
+        "retention_class": "standard_audit",
+        "schema_version": "1.0",
+        "sensitivity_class": "synthetic",
+        "source": "demo-edge",
+        "tenant_id": "DEMO"
+      },
+      "trace_id": "GF-017"
+    },
+    {
+      "available_at": "2026-11-03T08:01:01Z",
+      "payload_sha256": "9b99e6fd7f6dcb98420bac1859d60118ab2b99c69de32bc2f248f2c74b29f8a8",
+      "pointer": {
+        "evidence_id": "EV-103",
+        "occurred_at": "2026-11-03T08:01:00Z",
+        "received_at": "2026-11-03T08:01:01Z",
+        "record_kind": "network.endpoint",
+        "retention_class": "standard_audit",
+        "schema_version": "1.0",
+        "sensitivity_class": "synthetic",
+        "source": "demo-edge",
+        "tenant_id": "DEMO"
+      },
+      "trace_id": "GF-017"
+    },
+    {
+      "available_at": "2026-11-03T08:03:02Z",
+      "payload_sha256": "48d531792ef2d21969afeab3679d191a7a157caf325e3d1cb894d9b5377fbdcc",
+      "pointer": {
+        "evidence_id": "EV-104",
+        "occurred_at": "2026-11-03T08:03:00Z",
+        "received_at": "2026-11-03T08:03:02Z",
+        "record_kind": "transfer.requested",
+        "retention_class": "standard_audit",
+        "schema_version": "1.0",
+        "sensitivity_class": "synthetic",
+        "source": "demo-bank",
+        "tenant_id": "DEMO"
+      },
+      "trace_id": "GF-017"
+    },
+    {
+      "available_at": "2026-11-03T08:05:02Z",
+      "payload_sha256": "09bea6a2e38a26005653d00db8600e53df2ceef26665794cc5cdaffb1a54066b",
+      "pointer": {
+        "evidence_id": "EV-106",
+        "occurred_at": "2026-11-03T08:05:00Z",
+        "received_at": "2026-11-03T08:05:02Z",
+        "record_kind": "transfer.posted",
+        "retention_class": "standard_audit",
+        "schema_version": "1.0",
+        "sensitivity_class": "synthetic",
+        "source": "demo-bank",
+        "tenant_id": "DEMO"
+      },
+      "trace_id": "GF-017"
+    }
+  ],
+  "fraud_determination": "undetermined",
+  "identity_summary": {
+    "auth_result": "succeeded",
+    "evidence_ids": [
+      "EV-101"
+    ],
+    "mfa_fresh": true,
+    "observed_device_ref": "D-7",
+    "recovery_or_revocation_observed": false,
+    "session_ref": "SE-2",
+    "status": "observed",
+    "subject_ref": "S-017",
+    "verification_class": "aal2"
+  },
+  "missing_evidence": [
+    {
+      "description": "No independent physical location signal observed; network endpoints cannot establish physical travel.",
+      "gap_code": "PHYSICAL_LOCATION_UNKNOWN",
+      "owner_role": "identity-risk-lead",
+      "source": "demo-edge"
+    },
+    {
+      "description": "Verification proof is absent while demo-verify completeness is stale or behind transfer time; reconcile against source.",
+      "gap_code": "VERIFICATION_PROOF_MISSING_OR_DELAYED",
+      "owner_role": "payment-operations",
+      "source": "demo-verify"
+    },
+    {
+      "description": "No authorized reviewer disposition is recorded at cutoff; case remains open for assigned fraud lead review.",
+      "gap_code": "REVIEWER_DISPOSITION_PENDING",
+      "owner_role": "fraud-lead",
+      "source": null
+    }
+  ],
+  "mode": "synthetic",
+  "next_steps": [
+    {
+      "owner_role": "payment-operations",
+      "requires_human_authorization": true,
+      "runbook_revision": "RB-TRANSFER@1",
+      "step": "Reconcile payment verification and transfer intent against the authoritative payment source through approved operations processes."
+    },
+    {
+      "owner_role": "fraud-lead",
+      "requires_human_authorization": true,
+      "runbook_revision": "RB-TRANSFER@1",
+      "step": "Review open case timeline, location uncertainty and control evidence; record an accountable human disposition."
+    }
+  ],
+  "observations_summary": {
+    "evidence_ids": [
+      "EV-102",
+      "EV-103"
+    ],
+    "network_endpoints": [
+      "Münster",
+      "Singapore"
+    ],
+    "network_observation_status": "observed",
+    "observed_device_refs": [
+      "D-7"
+    ],
+    "physical_location_status": "unknown",
+    "physical_travel_status": "unestablished",
+    "proxy_signal": "possible"
+  },
+  "physical_location_status": "unknown",
+  "physical_travel_status": "unestablished",
+  "policy": {
+    "effective_from": "2026-10-01T00:00:00Z",
+    "effective_until": "2027-01-01T00:00:00Z",
+    "policy_revision": "DEMO-PAY@1",
+    "policy_status": "declared_example",
+    "rule_engine_version": "det-rules-v1.0",
+    "runbook_revision": "RB-TRANSFER@1",
+    "scope": "demo web transfers to new beneficiaries"
+  },
+  "quality_findings": [],
+  "query_receipt": {
+    "as_of": "2026-11-03T08:07:00Z",
+    "case_id": "GF-017",
+    "operation": "case.show",
+    "purpose": "phase04-case-read",
+    "queried_at": "2026-11-03T08:07:00Z",
+    "receipt_id": "QR-1AD1053B1ADD",
+    "result": "allowed",
+    "returned_field_classes": [
+      "synthetic_events",
+      "evidence_pointers",
+      "source_watermarks",
+      "deterministic_decision",
+      "control_results"
+    ],
+    "role_scope": "reader",
+    "schema_version": "1.0",
+    "subject_ref": "ANALYST-1",
+    "tenant_id": "DEMO",
+    "workload_id": "WL-READ-SERVICE"
+  },
+  "schema_version": "1.0",
+  "source_watermarks": [
+    {
+      "as_of": "2026-11-03T08:07:00Z",
+      "available_at": "2026-11-03T08:07:00Z",
+      "complete_through_at": "2026-11-03T08:06:50Z",
+      "completeness_status": "confirmed",
+      "confirmed_at": "2026-11-03T08:06:55Z",
+      "coverage_gap_seconds": 10.0,
+      "covers_cutoff": false,
+      "freshness_budget_seconds": 300,
+      "is_stale_for_budget": false,
+      "manifest_ref": "MAN-IDP-0806",
+      "source": "demo-idp",
+      "source_role": "identity"
+    },
+    {
+      "as_of": "2026-11-03T08:07:00Z",
+      "available_at": "2026-11-03T08:07:00Z",
+      "complete_through_at": "2026-11-03T08:06:45Z",
+      "completeness_status": "confirmed",
+      "confirmed_at": "2026-11-03T08:06:50Z",
+      "coverage_gap_seconds": 15.0,
+      "covers_cutoff": false,
+      "freshness_budget_seconds": 300,
+      "is_stale_for_budget": false,
+      "manifest_ref": "MAN-EDGE-0806",
+      "source": "demo-edge",
+      "source_role": "network"
+    },
+    {
+      "as_of": "2026-11-03T08:07:00Z",
+      "available_at": "2026-11-03T08:07:00Z",
+      "complete_through_at": "2026-11-03T08:06:50Z",
+      "completeness_status": "confirmed",
+      "confirmed_at": "2026-11-03T08:06:55Z",
+      "coverage_gap_seconds": 10.0,
+      "covers_cutoff": false,
+      "freshness_budget_seconds": 300,
+      "is_stale_for_budget": false,
+      "manifest_ref": "MAN-BANK-0806",
+      "source": "demo-bank",
+      "source_role": "bank"
+    },
+    {
+      "as_of": "2026-11-03T08:07:00Z",
+      "available_at": "2026-11-03T08:07:00Z",
+      "complete_through_at": "2026-11-03T08:02:00Z",
+      "completeness_status": "stale",
+      "confirmed_at": "2026-11-03T08:02:05Z",
+      "coverage_gap_seconds": 300.0,
+      "covers_cutoff": false,
+      "freshness_budget_seconds": 180,
+      "is_stale_for_budget": true,
+      "manifest_ref": "MAN-VERIFY-0802",
+      "source": "demo-verify",
+      "source_role": "verification"
+    }
+  ],
+  "tenant_id": "DEMO",
+  "timeline": [
+    {
+      "available_at": "2026-11-03T08:00:01Z",
+      "event_type": "auth.login",
+      "evidence_id": "EV-101",
+      "intent_ref": null,
+      "occurred_at": "2026-11-03T08:00:00Z",
+      "payload_sha256": "78a3bb15b74642b194ce23ef5c693ed97cea9b8e2b289c17e7bbe312d739bd86",
+      "received_at": "2026-11-03T08:00:01Z",
+      "session_ref": "SE-2",
+      "source": "demo-idp",
+      "subject_ref": "S-017",
+      "summary": "auth.login succeeded (aal2, mfa_fresh=True, device=D-7)",
+      "trace_id": "GF-017"
+    },
+    {
+      "available_at": "2026-11-03T08:00:01Z",
+      "event_type": "network.endpoint",
+      "evidence_id": "EV-102",
+      "intent_ref": null,
+      "occurred_at": "2026-11-03T08:00:00Z",
+      "payload_sha256": "fc6dd4adcc9662dd9e54928f07b2b859aa1ebdcf82cc6848c9fc8363e4f8d9e3",
+      "received_at": "2026-11-03T08:00:01Z",
+      "session_ref": "SE-2",
+      "source": "demo-edge",
+      "subject_ref": "S-017",
+      "summary": "network.endpoint observed (Münster, proxy_signal=none, physical_position=unknown)",
+      "trace_id": "GF-017"
+    },
+    {
+      "available_at": "2026-11-03T08:01:01Z",
+      "event_type": "network.endpoint",
+      "evidence_id": "EV-103",
+      "intent_ref": null,
+      "occurred_at": "2026-11-03T08:01:00Z",
+      "payload_sha256": "9b99e6fd7f6dcb98420bac1859d60118ab2b99c69de32bc2f248f2c74b29f8a8",
+      "received_at": "2026-11-03T08:01:01Z",
+      "session_ref": "SE-2",
+      "source": "demo-edge",
+      "subject_ref": "S-017",
+      "summary": "network.endpoint observed (Singapore, proxy_signal=possible, physical_position=unknown)",
+      "trace_id": "GF-017"
+    },
+    {
+      "available_at": "2026-11-03T08:03:02Z",
+      "event_type": "transfer.requested",
+      "evidence_id": "EV-104",
+      "intent_ref": "I-017",
+      "occurred_at": "2026-11-03T08:03:00Z",
+      "payload_sha256": "48d531792ef2d21969afeab3679d191a7a157caf325e3d1cb894d9b5377fbdcc",
+      "received_at": "2026-11-03T08:03:02Z",
+      "session_ref": "SE-2",
+      "source": "demo-bank",
+      "subject_ref": "S-017",
+      "summary": "transfer.requested (intent=I-017 v1, 125000 EUR to BEN-5 via web, new_beneficiary=True)",
+      "trace_id": "GF-017"
+    },
+    {
+      "available_at": "2026-11-03T08:05:02Z",
+      "event_type": "transfer.posted",
+      "evidence_id": "EV-106",
+      "intent_ref": "I-017",
+      "occurred_at": "2026-11-03T08:05:00Z",
+      "payload_sha256": "09bea6a2e38a26005653d00db8600e53df2ceef26665794cc5cdaffb1a54066b",
+      "received_at": "2026-11-03T08:05:02Z",
+      "session_ref": "SE-2",
+      "source": "demo-bank",
+      "subject_ref": "S-017",
+      "summary": "transfer.posted (intent=I-017 v1, 125000 EUR to BEN-5 via web, new_beneficiary=True)",
+      "trace_id": "GF-017"
+    }
+  ],
+  "trace_id": "GF-017",
+  "transfer_summary": {
+    "account_ref": "ACC-017",
+    "amount_minor": 125000,
+    "beneficiary_ref": "BEN-5",
+    "channel": "web",
+    "currency": "EUR",
+    "evidence_ids": [
+      "EV-104",
+      "EV-106"
+    ],
+    "intent_binding_consistent": true,
+    "intent_ref": "I-017",
+    "intent_version": 1,
+    "new_beneficiary": true,
+    "status": "posted",
+    "verification_matched": null
+  }
+}

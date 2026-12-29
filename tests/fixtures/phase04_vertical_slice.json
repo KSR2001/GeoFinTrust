@@ -1,0 +1,246 @@
+{
+  "description": "Synthetic Phase 04 vertical-slice fixture set (fictional identity session, uncertain network endpoints, transfer lifecycle, historical source completeness watermarks, and missing-observation case).",
+  "case_gf017": {
+    "tenant_id": "DEMO",
+    "case_id": "GF-017",
+    "trace_id": "GF-017",
+    "policy_revision": "DEMO-PAY@1",
+    "snapshot_1_as_of": "2026-11-03T08:07:00Z",
+    "snapshot_2_as_of": "2026-11-03T08:12:00Z",
+    "snapshot_1_events": [
+      {
+        "schema_version": "1.0",
+        "tenant_id": "DEMO",
+        "source": "demo-idp",
+        "event_id": "EV-101",
+        "event_type": "auth.login",
+        "occurred_at": "2026-11-03T08:00:00Z",
+        "received_at": "2026-11-03T08:00:01Z",
+        "available_at": "2026-11-03T08:00:01Z",
+        "trace_id": "GF-017",
+        "issuer": "https://idp.demo.invalid/realms/demo",
+        "subject_ref": "S-017",
+        "session_ref": "SE-2",
+        "verification_class": "aal2",
+        "result": "succeeded",
+        "observed_device_ref": "D-7",
+        "mfa_fresh": true
+      },
+      {
+        "schema_version": "1.0",
+        "tenant_id": "DEMO",
+        "source": "demo-edge",
+        "event_id": "EV-102",
+        "event_type": "network.endpoint",
+        "occurred_at": "2026-11-03T08:00:00Z",
+        "received_at": "2026-11-03T08:00:01Z",
+        "available_at": "2026-11-03T08:00:01Z",
+        "trace_id": "GF-017",
+        "subject_ref": "S-017",
+        "session_ref": "SE-2",
+        "observed_device_ref": "D-7",
+        "endpoint_label": "Münster",
+        "proxy_signal": "none",
+        "longitude": null,
+        "latitude": null,
+        "precision_meters": null,
+        "confidence": null,
+        "physical_position_established": false
+      },
+      {
+        "schema_version": "1.0",
+        "tenant_id": "DEMO",
+        "source": "demo-edge",
+        "event_id": "EV-103",
+        "event_type": "network.endpoint",
+        "occurred_at": "2026-11-03T08:01:00Z",
+        "received_at": "2026-11-03T08:01:01Z",
+        "available_at": "2026-11-03T08:01:01Z",
+        "trace_id": "GF-017",
+        "subject_ref": "S-017",
+        "session_ref": "SE-2",
+        "observed_device_ref": "D-7",
+        "endpoint_label": "Singapore",
+        "proxy_signal": "possible",
+        "longitude": null,
+        "latitude": null,
+        "precision_meters": null,
+        "confidence": null,
+        "physical_position_established": false
+      },
+      {
+        "schema_version": "1.0",
+        "tenant_id": "DEMO",
+        "source": "demo-bank",
+        "event_id": "EV-104",
+        "event_type": "transfer.requested",
+        "occurred_at": "2026-11-03T08:03:00Z",
+        "received_at": "2026-11-03T08:03:02Z",
+        "available_at": "2026-11-03T08:03:02Z",
+        "trace_id": "GF-017",
+        "subject_ref": "S-017",
+        "session_ref": "SE-2",
+        "account_ref": "ACC-017",
+        "beneficiary_ref": "BEN-5",
+        "intent_ref": "I-017",
+        "intent_version": 1,
+        "amount_minor": 125000,
+        "currency": "EUR",
+        "channel": "web",
+        "idempotency_key": "IDEM-017-REQ",
+        "expires_at": "2026-11-03T08:18:00Z",
+        "new_beneficiary": true
+      },
+      {
+        "schema_version": "1.0",
+        "tenant_id": "DEMO",
+        "source": "demo-bank",
+        "event_id": "EV-106",
+        "event_type": "transfer.posted",
+        "occurred_at": "2026-11-03T08:05:00Z",
+        "received_at": "2026-11-03T08:05:02Z",
+        "available_at": "2026-11-03T08:05:02Z",
+        "trace_id": "GF-017",
+        "subject_ref": "S-017",
+        "session_ref": "SE-2",
+        "account_ref": "ACC-017",
+        "beneficiary_ref": "BEN-5",
+        "intent_ref": "I-017",
+        "intent_version": 1,
+        "amount_minor": 125000,
+        "currency": "EUR",
+        "channel": "web",
+        "idempotency_key": "IDEM-017-POST",
+        "expires_at": "2026-11-03T08:18:00Z",
+        "new_beneficiary": true
+      }
+    ],
+    "snapshot_1_completeness": [
+      {
+        "source": "demo-idp",
+        "complete_through_at": "2026-11-03T08:06:50Z",
+        "confirmed_at": "2026-11-03T08:06:55Z",
+        "manifest_ref": "MAN-IDP-0806"
+      },
+      {
+        "source": "demo-edge",
+        "complete_through_at": "2026-11-03T08:06:45Z",
+        "confirmed_at": "2026-11-03T08:06:50Z",
+        "manifest_ref": "MAN-EDGE-0806"
+      },
+      {
+        "source": "demo-bank",
+        "complete_through_at": "2026-11-03T08:06:50Z",
+        "confirmed_at": "2026-11-03T08:06:55Z",
+        "manifest_ref": "MAN-BANK-0806"
+      },
+      {
+        "source": "demo-verify",
+        "complete_through_at": "2026-11-03T08:02:00Z",
+        "confirmed_at": "2026-11-03T08:02:05Z",
+        "manifest_ref": "MAN-VERIFY-0802"
+      }
+    ],
+    "snapshot_2_events": [
+      {
+        "schema_version": "1.0",
+        "tenant_id": "DEMO",
+        "source": "demo-verify",
+        "event_id": "EV-105",
+        "event_type": "transfer.confirmed",
+        "occurred_at": "2026-11-03T08:04:00Z",
+        "received_at": "2026-11-03T08:10:00Z",
+        "available_at": "2026-11-03T08:10:00Z",
+        "trace_id": "GF-017",
+        "subject_ref": "S-017",
+        "session_ref": "SE-2",
+        "account_ref": "ACC-017",
+        "beneficiary_ref": "BEN-5",
+        "intent_ref": "I-017",
+        "intent_version": 1,
+        "amount_minor": 125000,
+        "currency": "EUR",
+        "channel": "web",
+        "idempotency_key": "IDEM-017-CONF",
+        "expires_at": "2026-11-03T08:18:00Z",
+        "new_beneficiary": true
+      }
+    ],
+    "snapshot_2_completeness": [
+      {
+        "source": "demo-idp",
+        "complete_through_at": "2026-11-03T08:11:50Z",
+        "confirmed_at": "2026-11-03T08:11:55Z",
+        "manifest_ref": "MAN-IDP-0811"
+      },
+      {
+        "source": "demo-edge",
+        "complete_through_at": "2026-11-03T08:11:45Z",
+        "confirmed_at": "2026-11-03T08:11:50Z",
+        "manifest_ref": "MAN-EDGE-0811"
+      },
+      {
+        "source": "demo-bank",
+        "complete_through_at": "2026-11-03T08:11:50Z",
+        "confirmed_at": "2026-11-03T08:11:55Z",
+        "manifest_ref": "MAN-BANK-0811"
+      },
+      {
+        "source": "demo-verify",
+        "complete_through_at": "2026-11-03T08:11:30Z",
+        "confirmed_at": "2026-11-03T08:11:35Z",
+        "manifest_ref": "MAN-VERIFY-0811"
+      }
+    ]
+  },
+  "case_gf018_missing_observations": {
+    "tenant_id": "DEMO",
+    "case_id": "GF-018",
+    "trace_id": "GF-018",
+    "policy_revision": "DEMO-PAY@1",
+    "as_of": "2026-11-03T09:05:00Z",
+    "events": [
+      {
+        "schema_version": "1.0",
+        "tenant_id": "DEMO",
+        "source": "demo-idp",
+        "event_id": "EV-201",
+        "event_type": "auth.login",
+        "occurred_at": "2026-11-03T09:00:00Z",
+        "received_at": "2026-11-03T09:00:01Z",
+        "available_at": "2026-11-03T09:00:01Z",
+        "trace_id": "GF-018",
+        "issuer": "https://idp.demo.invalid/realms/demo",
+        "subject_ref": "S-018",
+        "session_ref": "SE-18",
+        "verification_class": "aal2",
+        "result": "succeeded",
+        "observed_device_ref": "D-18",
+        "mfa_fresh": true
+      },
+      {
+        "schema_version": "1.0",
+        "tenant_id": "DEMO",
+        "source": "demo-bank",
+        "event_id": "EV-202",
+        "event_type": "transfer.requested",
+        "occurred_at": "2026-11-03T09:02:00Z",
+        "received_at": "2026-11-03T09:02:01Z",
+        "available_at": "2026-11-03T09:02:01Z",
+        "trace_id": "GF-018",
+        "subject_ref": "S-018",
+        "session_ref": "SE-18",
+        "account_ref": "ACC-018",
+        "beneficiary_ref": "BEN-18",
+        "intent_ref": "I-018",
+        "intent_version": 1,
+        "amount_minor": 50000,
+        "currency": "EUR",
+        "channel": "web",
+        "idempotency_key": "IDEM-018-REQ",
+        "expires_at": "2026-11-03T09:17:00Z",
+        "new_beneficiary": true
+      }
+    ]
+  }
+}

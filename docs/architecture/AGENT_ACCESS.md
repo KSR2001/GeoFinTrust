@@ -19,7 +19,7 @@ gft control assess C-VERIFY --case GF-017 --format json
 gft runbook show RB-TRANSFER --revision 1
 ```
 
-These commands describe a target CLI, not an installed package. The future client should support fixed names and filters, never arbitrary shell arguments, SQL, external URLs or user-selected filesystem paths. A case must still be authorized even when the caller knows the identifier.
+These commands describe a target packaged `gft` CLI, not an installed package. Phase 04/04A provides the first read-only synthetic operator CLI (`python -m geofintrust.operator_cli case show|feeds status|finding resolve --format json`) calling the exact same `CaseReadService`, server-owned `CaseTraceRegistry`, and sealed `TenantContextAuthority` authorization layer as the read-only HTTP service and emitting the identical frozen JSON contract. Both surfaces accept only fixed names and bounded filters — never arbitrary shell arguments, SQL, external URLs, user-selected filesystem paths, or caller-controlled `case_id`-to-`trace_id` relabelling (explicit distinct bindings are server-owned via `CaseTraceRegistry` / trusted `GFT_CASE_TRACE_BINDINGS_JSON`) — and authorize every request server-side even when the caller knows the identifier.
 
 ## Current-state guarantee
 
