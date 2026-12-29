@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "track": "browser",
+  "status": "approved_empty_baseline",
+  "registry": "https://registry.npmjs.org/",
+  "ignore_scripts": true,
+  "packages": {}
+}

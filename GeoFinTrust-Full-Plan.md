@@ -37,6 +37,9 @@ A financial institution should be able to run a synthetic demonstration without 
 22. [Project charter and requirements](docs/delivery/CHARTER.md)
 23. [Research evidence and final report protocol](docs/research/REPORT_PROTOCOL.md)
 24. [Development workflow](docs/delivery/DEVELOPMENT_WORKFLOW.md)
+25. [Toolchain baseline and Foundation dependency proposal](docs/delivery/DEPENDENCY_PROPOSAL_01.md)
+26. [Threat model and trust boundaries](docs/architecture/THREAT_MODEL.md)
+27. [Storage operations and recovery procedures](docs/runbooks/STORAGE_OPERATIONS.md)
 
 ---
 
@@ -496,7 +499,7 @@ Use immutable normalized events, versioned derived facts and corrections referen
 }
 ```
 
-The gateway derives organization and permitted source from the authenticated connection and verifies any source field against that identity. Authoritative receive time is stamped on ingestion. A transaction ID is never itself proof of permission to read the transaction.
+The gateway derives organization and permitted source from the authenticated connection and verifies any source field against that identity. Authoritative receive time (`received_at`) is stamped unconditionally on live ingestion, and feature availability (`available_at >= received_at`) is independently governed by the platform rather than untrusted payloads. Replaying archived historical timestamps requires a separate explicitly trusted historical replay context (`HistoricalReplayContext`) bounded by `received_at <= replayed_at`. A transaction ID is never itself proof of permission to read the transaction.
 
 | Record | Essential fields beyond common envelope | Important invariant |
 |---|---|---|
@@ -510,10 +513,12 @@ The gateway derives organization and permitted source from the authenticated con
 
 ## Data quality and timing
 
-- Require versioned schemas with payload bounds, per-type allowlists, UTC validation, numeric limits and input provenance. Reject unknown versions safely. Store the reason and a minimal protected reference in quarantine.
-- Use a unique key on organization, source and event ID, plus a normalized payload fingerprint. Identical retries return the existing receipt. Changed payloads with the same key are reviewed. Keep transfer-intent idempotency independent of event-delivery idempotency.
+- Require versioned schemas with payload bounds, per-type allowlists, UTC validation, numeric limits and input provenance. Reject unknown versions safely. Store the reason and a minimal protected reference in quarantine, allowing `event_id_hint` only for authenticated, in-tenant, in-source, v1, secret-free payloads that fail narrow content checks (and suppressing it for malformed, oversized, secret-bearing, cross-tenant, spoofed-source, unknown-version or unknown-type inputs).
+- Before a traced case batch writes any event, verify every live or replay payload against the tenant’s resolved trace. Reject the entire batch if a trace is missing or differs. Each historical finding ID in a case requires matching alias metadata in the same order, with original detection at or before the investigation cutoff. Consolidation time records migration provenance separately.
+- Use a unique key on organization, source and event ID, plus a normalized payload fingerprint. Identical retries return the existing receipt. Changed payloads with the same key are reviewed. When consolidating pre-existing duplicate conflict findings during schema migration, preserve every historical finding identifier in an append-only alias mapping (`quality_finding_aliases`) so prior outbox and audit references remain resolvable; point-in-time case queries filter historical aliases strictly by `original_detected_at <= as_of` while explicitly distinguishing `original_detected_at` from `consolidated_at` (with optional `consolidated_as_of` filtering). Keep transfer-intent idempotency independent of event-delivery idempotency.
 - Compare sent, accepted, duplicate, quarantined and unresolved counts by source interval. Compare distinct accepted records with producer manifests. Alert on unexplained gaps and clock skew. A missing feed is an operational problem.
-- Track each source's last complete event time and last ingestion time. For a conclusion needing several sources, use the earliest reliable completeness watermark. Never infer absence beyond that point. On delayed evidence, append a new assessment and point to the earlier one.
+- Track each source's latest observed event time (`latest_occurred_at`) and latest receipt time (`latest_received_at`) separately from its authoritative completeness watermark (`complete_through_at`, explicitly `unknown` until confirmed by a producer manifest or heartbeat). Enforce monotonic completeness (`complete_through_at`) and platform availability (`completeness_available_at`) atomically at the database layer and preserve an append-only confirmation history (`source_completeness_history`) recording both source confirmation/observation time (`confirmed_at`) and trusted platform knowledge/availability time (`available_at >= confirmed_at`). Point-in-time `as_of` completeness queries and historical reconciliation views filter strictly on both `confirmed_at <= as_of` and `available_at <= as_of` so late-arriving confirmations or status changes never retrospectively alter earlier investigations while preserving explicit `unknown` and `stale` states. Operational reconciliation reports explicitly distinguish current storage counts (`counts_scope = "current"` at `reconciled_at`) from historical completeness snapshots (`completeness_scope = "historical_as_of"` at `completeness_as_of`). For a conclusion needing several sources, use the earliest confirmed completeness watermark visible at the cutoff, and distinguish freshness-budget compliance (`fresh_partial_coverage`, exposing per-source `covers_cutoff` and `coverage_gap_seconds`) from confirmed coverage through the requested cutoff (`complete_for_cutoff` only when every required source is confirmed, non-stale, and has `complete_through_at >= as_of`). Never infer absence beyond that point or substitute the latest observed event timestamp for the requested cutoff. On delayed evidence, append a new assessment and point to the earlier one.
+- Enforce contract-level invariants inside v1 schemas (`occurred_at <= received_at <= available_at`, `effective_from < effective_until`, `period_start <= period_end <= assessed_at`, policy effective-window applicability, `window_end <= updated_at`, `as_of <= queried_at`, score/status/kind/uncertainty consistency, non-empty evidence for `PASS`/`FAIL`, empty returned fields for `denied` query receipts, deep attribute immutability, and allowlisted redacted quarantine diagnostics). Cross-record and stateful checks belong in service layers: Phase 04/04A enforces verified tenant-store evidence existence, server-owned case-to-trace attribution parity, point-in-time cutoff bounds on events, findings and historical aliases, conservative `physical.estimate` evidence backing for `observed_physical` travel, and `complete_for_cutoff` cutoff-coverage consistency in `validate_case_response_evidence()` (`src/geofintrust/cases/rules.py`), while resolving authoritative effective policy revisions from a policy registry (Phase 23), enforcing reviewer/approver RBAC separation of duties (Phases 18, 24), verifying model artifact provenance (Phase 17), and verifying external institutional action receipts (Phases 20, 26) remain assigned to later phases.
 - Compute features at decision time from events that had already occurred **and** were available by the cutoff. Route revisable labels only into evaluation. Keep simulation and real evidence separate. Version the data contract, transformation, reference geography, policy, model and calibrator.
 - Use restricted relational tables for online state, PostGIS geography for distances and Parquet for approved research runs. Retention and deletion cover projections, backups, prompts, caches and exports. Preserve audit integrity through append-only correction records with a reviewed erasure process.
 
@@ -528,7 +533,7 @@ The gateway derives organization and permitted source from the authenticated con
 | `GET /v1/controls/{id}/results` | Reviewed scope, period, evidence and gaps | Explicit unknown for missing scope or evidence |
 | `GET /v1/health/feeds` | Authorized operational feed health | Report status per feed, never secrets |
 
-Publish OpenAPI contracts, pagination, rate limits, retries, stable error codes, deprecation notices and fixture-based adapter tests. Names here describe future product interfaces.
+Publish OpenAPI contracts, pagination, rate limits, retries, stable error codes, deprecation notices and fixture-based adapter tests. Phase 04 implements the read-only synthetic vertical slice (`GET /v1/cases/{id}`, `GET /v1/health/feeds`, and alias-aware `GET /v1/quality-findings/{id}` in `src/geofintrust/integrations/http_app.py`) over `CaseReadService` and `gft_reader_role`, matching the CLI JSON contract verbatim with external CDN docs disabled; write endpoints (`POST /v1/events`, `POST /v1/assessments`), cursor diffs (`GET /v1/cases/{id}/changes`), and standalone control endpoints (`GET /v1/controls/{id}/results`) remain planned for later phases.
 
 ---
 
@@ -754,7 +759,7 @@ gft control assess C-VERIFY --case GF-017 --format json
 gft runbook show RB-TRANSFER --revision 1
 ```
 
-These commands describe a target CLI, not an installed package. The future client should support fixed names and filters, never arbitrary shell arguments, SQL, external URLs or user-selected filesystem paths. A case must still be authorized even when the caller knows the identifier.
+These commands describe a target packaged `gft` CLI, not an installed package. Phase 04/04A provides the first read-only synthetic operator CLI (`python -m geofintrust.operator_cli case show|feeds status|finding resolve --format json`) calling the exact same `CaseReadService`, server-owned `CaseTraceRegistry`, and sealed `TenantContextAuthority` authorization layer as the read-only HTTP service and emitting the identical frozen JSON contract. Both surfaces accept only fixed names and bounded filters — never arbitrary shell arguments, SQL, external URLs, user-selected filesystem paths, or caller-controlled `case_id`-to-`trace_id` relabelling (explicit distinct bindings are server-owned via `CaseTraceRegistry` / trusted `GFT_CASE_TRACE_BINDINGS_JSON`) — and authorize every request server-side even when the caller knows the identifier.
 
 ## Current-state guarantee
 
@@ -975,7 +980,7 @@ Use non-root services where supported, minimal capabilities, restricted writable
 
 ## Review gates
 
-Phase 01 must verify official package identity against the publisher and source repository, activity and support history, compatibility, licence obligations, resource cost and safer alternatives. Record reproducibility evidence and unknown risks in the [review record](templates/DEPENDENCY.md). Online checks remain pending. No package is risk-free.
+Phase 01 must verify official package identity against the publisher and source repository, activity and support history, compatibility, licence obligations, resource cost and safer alternatives. Record reproducibility evidence and unknown risks in the [review record](templates/DEPENDENCY.md). Phase 01A and 01B established the owner-approved Foundation runtime, development, and PostGIS image locks in [the Phase 01 dependency record](docs/delivery/DEPENDENCY_PROPOSAL_01.md), declared the six separated lock tracks in [supply_chain/policy.json](supply_chain/policy.json), and verified hash/digest pinning, clean-room wheel rebuild reproducibility, OSV advisory scans, CycloneDX 1.5 SBOM emission, and tamper rejection via [tools/check_supply_chain.py](tools/check_supply_chain.py). Deferred research and browser tracks remain empty pending future phase approvals. No package is risk-free.
 
 Require reviewed changes to each lockfile, reproducible rebuilds, a software bill of materials (SBOM), static code analysis, secret and vulnerability scans and image verification. Before loading a model verify its source, signed manifest, digest, format and schema, then reject mismatches. Document scan coverage and residual risk.
 
@@ -1098,6 +1103,25 @@ Each decision is proposed for review. Replace a decision by adding a dated succe
 | H-03 | ACCEPTED BY OWNER — ACCOUNT-LINKED NO-REPLY COMMIT ATTRIBUTION AUTHORIZED | Only the approved account username and corresponding GitHub no-reply address in future author and committer metadata. No commit permission. |
 
 The owner chose to preserve attribution and history while limiting further disclosure. The approved fields remain linkable. No-reply attribution alone does not establish private mailbox exposure. Do not treat accepted attribution as an outstanding violation. Reassess new findings, changed identities or scope changes under the [privacy policy](SECURITY.md). Preserve public scholarly citations and required legal notices. See the [verification record](docs/delivery/PHASE_00D_REPORT.md).
+
+## ADR-12 · Phase 01 toolchain baseline and separated locks
+
+**Accepted by owner, 2026-12-29 UTC, Phase 01B.** This decision governs environment reproducibility, interpreter baseline, separated lock tracks, and approved Foundation dependencies.
+
+- **Primary interpreter target:** Standardize wheel-backed runtime and development tracks on Python `3.12` while preserving Python `>=3.12,<3.15` compatibility for offline standard-library tooling.
+- **Separated lock tracks:** Maintain six independent lockfiles under `supply_chain/locks/` (`runtime`, `development`, `research-cpu`, `research-accel`, `browser`, `images`) governed by [supply_chain/policy.json](supply_chain/policy.json) so CPU-first testing never depends on accelerator wheels, browser toolchains, or container builds.
+- **Zero-dependency verification and SBOM:** Keep clean-room archive reproducibility, hash/digest policy validation, tamper-rejection regressions, and CycloneDX 1.5 JSON SBOM generation in standard-library [tools/check_supply_chain.py](tools/check_supply_chain.py).
+- **Approved Foundation lockset (Phase 01B):** Owner approved the 10-item Foundation toolchain in [the Phase 01 dependency record](docs/delivery/DEPENDENCY_PROPOSAL_01.md) — 20 runtime packages (75 wheel hashes), 32 development packages (99 wheel hashes), and 1 immutable `docker.io/postgis/postgis` digest — including explicit licence acceptance for `psycopg` (`LGPL-3.0-only`) and isolated `postgis/postgis` (`GPL-2.0-or-later` external DB service). Research and browser locks remain empty until separately approved. See [the Phase 01B closure record](docs/delivery/PHASE_01B_REPORT.md).
+
+## ADR-13 · Phase 04A case attribution, travel, transfer and completeness contract discipline
+
+**Accepted by the project owner, 2026-12-29 UTC, Phase 04A.** This decision records the response-contract and semantic refinements introduced during the Phase 04A corrective pass without modifying migrations `0001`–`0004` or installing new external packages.
+
+- **Historical finding alias temporal visibility (H-01):** `CaseQualityFindingRef` adds `historical_aliases` (`CaseQualityFindingAliasRef`) explicitly separating `original_detected_at` (filtered strictly by `<= as_of` in `ReaderRepository.list_quality_finding_aliases()`, `CaseReadService`, and `validate_case_response_evidence()`) from `consolidated_at` and `consolidation_migration`, while keeping current canonical/historical identifier resolution intact via `resolve_quality_finding()`.
+- **Server-owned case-to-trace attribution (H-02):** `CaseTraceRegistry` enforces a per-tenant 1-to-1 bijection between `case_id` and `trace_id` (`CaseTraceBinding`). Unbound cases default strictly to `trace_id == case_id` (blocking direct lookup of a bound `trace_id` as a `case_id`); caller-supplied `trace_id` parameters act solely as a verification predicate whose mismatch raises a non-disclosing `404` / exit `4`. CLI subprocesses receive server-owned bindings exclusively via trusted environment configuration (`GFT_CASE_TRACE_BINDINGS_JSON`), never untrusted CLI arguments, until Phase 18 IAM and dedicated case-assignment tables.
+- **Conservative physical travel boundary (H-03):** `physical_travel_status = "observed_physical"` requires strictly ordered (`occurred_at_1 < occurred_at_2`), same-subject, same-device `physical.estimate` observations with explicit `precision_meters`, `confidence >= 0.80`, and conservative non-overlapping uncertainty separation (`haversine * 0.995 >= precision_1 + precision_2 + 100 m`, standard-library math only). Network endpoints, merchant POS, processor events, ATM terminals, missing precision/confidence, identical timestamps, and coordinate jitter remain `unestablished` pending Phase 05 geospatial capabilities.
+- **Missing-evidence transfer consistency (M-01):** `CaseTransferSummary.intent_binding_consistent` returns `None` (unknown) whenever original comparison evidence is absent (posted-only, confirmation-only, refused-only, reversed-only, request-only, or reversal without posting), `True` only when a downstream comparison against `transfer.requested` succeeded without conflict, and `False` when a genuine binding or lifecycle conflict is established.
+- **Source completeness versus freshness (M-02):** `CaseSourceWatermark` adds `covers_cutoff` and `coverage_gap_seconds`; `CompletenessSummary` adds `"fresh_partial_coverage"` alongside `"complete_for_cutoff"`, `"partial_or_stale"`, and `"incomplete_unknown"`; `FeedHealthResponse` adds `completeness_summary` and `covers_cutoff`. `"complete_for_cutoff"` is emitted only when every required source is confirmed, within its freshness budget, and confirmed through `complete_through_at >= as_of` (never substituting latest observed event time), preserving Phase 03A H-01 `confirmed_at <= as_of AND available_at <= as_of` knowledge-time separation. Frozen fixture `tests/fixtures/phase04_case_gf017_snap2_expected.json` was updated to reflect its 30-second within-budget coverage gap (`fresh_partial_coverage`, `CUTOFF_COVERAGE_GAP_WITHIN_BUDGET`, uncertainty `0.45`). See [the Phase 04A completion record](docs/delivery/PHASE_04A_REPORT.md).
 
 ## Open review decisions
 
@@ -1371,3 +1395,288 @@ The kit checker compares direct Markdown children of the root, `docs/`, register
 Use unindented ATX headings, one roadmap chapter per module, the existing second-level section labels and exactly `### NN · Title` for phases. Reserve numeric phase headings for the roadmap. Backtick and tilde fences of at least three characters exclude examples. Use inline relative Markdown links with simple fragments. The checker is a structural subset of Markdown. It does not interpret HTML, nested container syntax, reference links, escaped delimiters or renderer-specific anchor collisions. Review rendered documents separately.
 
 Keep the consolidated plan's mirrored sections separated by a horizontal rule with blank lines. Adjust links to the repository root. Phase reports remain separate historical records. The privacy checker uses ordered synthetic Git path probes and reports failures by one-based position across exclusions followed by eligible paths. It does not inspect file contents or prove confidentiality.
+
+---
+
+# Toolchain baseline and Foundation dependency proposal
+
+**Status: APPROVED BY OWNER AND LOCKED (2026-12-29 UTC, Phase 01B; next review due 2027-03-29 UTC).** Exact wheel SHA-256 locks and the immutable PostGIS image digest are recorded in `supply_chain/locks/` and governed by [supply_chain/policy.json](supply_chain/policy.json). Core offline checks continue to run with zero third-party packages using only the Python standard library and local Git.
+
+## Toolchain scope and interpreter policy
+
+This record defines the smallest supported toolchain for upcoming Foundation work (Phases 02–04) under [the dependency security policy](docs/delivery/DEPENDENCIES.md) and accepted [ADR-12](docs/decisions/DECISIONS.md). Later-phase groups (`SimPy`, GIS stack, `PyTorch`, `Keycloak`, browser UI, optional local AI/MCP) remain intentionally excluded and empty in their separated lock tracks until their target milestones.
+
+- **Primary wheel-backed Python target:** Python `3.12` (verified transiently as `3.12.16` with isolated `venv`) for broad binary-wheel maturity across storage, GIS, and ML tracks.
+- **Offline kit compatibility:** Python `>=3.12,<3.15` (verified on both `3.12.16` and `3.14.4`) with zero required core dependencies in [pyproject.toml](pyproject.toml).
+- **Execution profile:** CPU-first default (`execution_mode_default: "cpu-only"` in [supply_chain/policy.json](supply_chain/policy.json)). Optional accelerator dependencies remain isolated in `supply_chain/locks/research-accel.lock.txt` and are never required for testing or demonstrations.
+- **Separated lock layout:** Six independent lock files under `supply_chain/locks/` (`runtime.lock.txt`, `development.lock.txt`, `research-cpu.lock.txt`, `research-accel.lock.txt`, `browser.lock.json`, `images.lock.json`) verified offline by [tools/check_supply_chain.py](tools/check_supply_chain.py).
+
+## Approved runtime Python dependencies
+
+Target lockfile: `supply_chain/locks/runtime.lock.txt` (20 total packages: 7 direct + 13 transitive; 75 verified Python `3.12` wheel SHA-256 hashes; zero source distributions). Registry: `https://pypi.org/simple/`.
+
+| Package | Official publisher and source repository | Locked version | Licence | Purpose and phase | Transitive, native and install-hook review | Safer alternatives and risks | Approval status |
+|---|---|---|---|---|---|---|---|
+| `pydantic` | Pydantic Services · [pydantic/pydantic](https://github.com/pydantic/pydantic) | `2.14.4` (`pydantic-core==2.50.5`) | MIT | Versioned event, observation and assessment schema validation (Phase 02) | Prebuilt Rust wheels (`pydantic-core`, 22 wheel hashes); small transitive tree (`annotated-types==0.9.0`, `typing-extensions==4.16.0`, `typing-inspection==0.4.5`). Wheel-only install avoids build hooks. | Stdlib `dataclasses` lacks strict coercion and OpenAPI export. Enforce payload size bounds; monitor parser advisories. | APPROVED AND LOCKED (2026-12-29 UTC) |
+| `fastapi` | FastAPI · [fastapi/fastapi](https://github.com/fastapi/fastapi) | `0.170.3` | MIT | Scoped HTTP/JSON read and ingestion APIs with OpenAPI contracts (Phase 04) | Pure Python wheel; core transitives `starlette==1.11.2`, `anyio==4.16.0`, `idna==3.22`, `annotated-doc==0.0.7`, `opentelemetry-api==1.46.2`, `pydantic`. Unreviewed `[all]` extras excluded. | Stdlib `http.server` lacks async concurrency and OpenAPI generation. Track `starlette` HTTP parsing advisories. | APPROVED AND LOCKED (2026-12-29 UTC) |
+| `uvicorn` | Encode · [encode/uvicorn](https://github.com/encode/uvicorn) | `0.58.0` | BSD-3-Clause | Local ASGI server for FastAPI service (Phase 04) | Pure-Python base (`click==8.5.1`, `h11==0.16.0`); optional native extras excluded. | `hypercorn` or `gunicorn`; `uvicorn` is minimal and widely audited. Bind to loopback in development; monitor `h11` parsing advisories. | APPROVED AND LOCKED (2026-12-29 UTC) |
+| `sqlalchemy` | SQLAlchemy · [sqlalchemy/sqlalchemy](https://github.com/sqlalchemy/sqlalchemy) | `2.1.10` | MIT | Typed relational storage, parameterized SQL and transactional outbox (Phase 03) | Prebuilt wheels (11 wheel hashes); minimal transitive tree (`typing-extensions`). | Raw SQL strings increase schema-drift and injection mistakes. Enforce parameterized queries and least-privilege DB roles. | APPROVED AND LOCKED (2026-12-29 UTC) |
+| `alembic` | SQLAlchemy · [sqlalchemy/alembic](https://github.com/sqlalchemy/alembic) | `1.20.1` | MIT | Versioned, reversible PostgreSQL/PostGIS schema migrations (Phase 03) | Pure Python wheel; transitives `SQLAlchemy`, `Mako==1.4.3`, `MarkupSafe==3.0.4` (15 wheel hashes). | Hand-applied SQL scripts lack version state and rollback tracking. Review generated migrations before execution. | APPROVED AND LOCKED (2026-12-29 UTC) |
+| `psycopg` (`psycopg[binary]`) | Psycopg · [psycopg/psycopg](https://github.com/psycopg/psycopg) | `3.3.11` (`psycopg-binary==3.3.11`) | LGPL-3.0-only | PostgreSQL/PostGIS driver (Phase 03) | Official prebuilt `psycopg-binary` wheel (11 wheel hashes) verified in clean-room runtime import (`binary` backend) without OS build tools. Legacy `psycopg2` avoided. | `asyncpg` lacks synchronous/Alembic uniformity. **Owner-accepted licence boundary:** `LGPL-3.0-only` used strictly as an unmodified dynamic Python library; review before redistributing bundled binaries. | APPROVED AND LOCKED (2026-12-29 UTC) |
+
+## Approved development and quality dependencies
+
+Target lockfile: `supply_chain/locks/development.lock.txt` (32 total packages: 3 direct + 29 transitive; 99 verified Python `3.12` wheel SHA-256 hashes; zero source distributions; strictly excluded from runtime installs). Registry: `https://pypi.org/simple/`.
+
+| Package | Official publisher and source repository | Locked version | Licence | Purpose and phase | Transitive, native and install-hook review | Safer alternatives and risks | Approval status |
+|---|---|---|---|---|---|---|---|
+| `pytest` | pytest-dev · [pytest-dev/pytest](https://github.com/pytest-dev/pytest) | `9.2.0` | MIT | Unit, contract, negative and regression test suite (Phase 02+) | Pure Python wheel; compact transitives (`iniconfig==2.3.1`, `packaging==26.4`, `pluggy==1.7.0`, `pygments==2.21.1`). | Stdlib `unittest` remains the documented offline fallback; `pytest` improves fixture parameterization and negative test clarity. | APPROVED AND LOCKED (2026-12-29 UTC) |
+| `ruff` | Astral · [astral-sh/ruff](https://github.com/astral-sh/ruff) | `0.17.8` | MIT | Fast static analysis, lint and security-rule checks (Phase 01B+) | Single prebuilt Rust binary wheel (17 wheel hashes); zero Python transitive dependencies. | Separate `flake8` + `bandit` + `isort` increases transitive attack surface. Strictly hash-pinned. | APPROVED AND LOCKED (2026-12-29 UTC) |
+| `pip-audit` | PyPA · [pypa/pip-audit](https://github.com/pypa/pip-audit) | `2.10.1` | Apache-2.0 | OSV and PyPI vulnerability scanning of hash-pinned lockfiles (Phase 01B+) | Wheel-only transitive tree (permissive MIT/BSD/Apache/PSF licences plus `certifi==2026.11.20` `MPL-2.0`). | Direct offline OSV snapshot review. **Privacy note:** online scans send lockfile package names/versions only, never private repository data. | APPROVED AND LOCKED (2026-12-29 UTC) |
+
+## Approved service container image
+
+Target lockfile: `supply_chain/locks/images.lock.json` (introduced in Phase 03). Registry: `docker.io/postgis/postgis`.
+
+| Image | Official publisher and source repository | Locked immutable reference | Licences | Purpose and phase | Supply-chain and security notes | Approval status |
+|---|---|---|---|---|---|---|
+| `docker.io/postgis/postgis` | PostGIS Project · [postgis/docker-postgis](https://github.com/postgis/docker-postgis) | `docker.io/postgis/postgis@sha256:c4c424f996dad4a871e94ec161c8cebe9721e7654d5cef36a3d2b0b94be5d30a` (tag hint `17-3.7`) | Wrapper scripts: MIT; PostgreSQL: PostgreSQL License; PostGIS: GPL-2.0-or-later | Local PostgreSQL 17 + PostGIS 3.7 database service (Phase 03+) | Pinned strictly by immutable multi-arch `@sha256:` digest; mutable tags rejected by `check_supply_chain.py`. Bind to loopback with scoped DB roles; `.dockerignore` stays closed (`**`) until a reviewed `Dockerfile` exists. **Owner-accepted licence boundary:** PostGIS runs as an isolated external database service over TCP, not linked into GeoFinTrust Python code. | APPROVED AND LOCKED (2026-12-29 UTC) |
+
+## Phase 01B audit and verification summary
+
+- **Advisory scan (2026-12-29 UTC, `pip-audit 2.10.1` against OSV/PyPI, `--disable-pip`):**
+  - `supply_chain/locks/runtime.lock.txt`: `20` packages scanned, `0` known vulnerabilities.
+  - `supply_chain/locks/development.lock.txt`: `32` packages scanned, `0` known vulnerabilities.
+- **Transitive licence audit:** All 20 runtime packages and 32 development packages use permissive licences (`MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `PSF-2.0`), Mozilla `MPL-2.0` (`certifi` CA bundle in dev only), or the owner-accepted `LGPL-3.0-only` (`psycopg` / `psycopg-binary`). Zero unexpected GPL/AGPL Python packages were found.
+- **Clean-room install and tamper rejection:** Both tracks installed cleanly in isolated ephemeral Python `3.12` venvs via `--require-hashes --only-binary=:all: --no-deps`; a 1-byte altered wheel was rejected by `pip` with a hash mismatch error; the immutable PostGIS digest resolved cleanly via `docker buildx imagetools inspect`. See [the Phase 01B closure record](docs/delivery/PHASE_01B_REPORT.md).
+- **Scheduled re-review:** Re-audit advisories and lockfile freshness on changes, security alerts, or by **2027-03-29 UTC**.
+
+## Deferred dependency tracks
+
+The following groups from [the candidate inventory](docs/delivery/DEPENDENCIES.md) remain explicitly deferred and empty in `supply_chain/locks/`:
+
+- **Simulation and GIS (`research-cpu.lock.txt`):** `SimPy`, `NumPy`, `GeoPandas`, `Shapely`, `pyproj`, `OSMnx`, `NetworkX`, optional `Faker` — deferred to Phases 05–08.
+- **Deep learning (`research-cpu.lock.txt` and `research-accel.lock.txt`):** `PyTorch` (CPU vs optional accelerator pinned separately), `pandas`, `PyArrow`, `scikit-learn`, `safetensors` — deferred to Phases 11–17.
+- **Identity lab (`runtime.lock.txt` / `images.lock.json`):** `Keycloak` image, reviewed OIDC client, `PyJWT` + `cryptography`, `HTTPX` — deferred to Phase 18.
+- **Browser UI (`browser.lock.json`):** `TypeScript`, `React`, `Vite`, `MapLibre GL JS`, `Playwright` (strictly `npm ci --ignore-scripts`) — deferred to Phase 10.
+- **Local AI and optional MCP:** Local runtime endpoint and optional official MCP SDK — deferred to Phases 26–27.
+
+---
+
+# Threat model and trust boundaries
+
+**Phase 02 design baseline (2026-12-29 UTC).** This threat model covers the GeoFinTrust trust boundaries, actors, tenant and identifier scope, expiry and retention rules, abuse cases, account recovery threats, and time-semantics invariants under [system architecture](docs/architecture/SYSTEM.md), [event contracts](docs/architecture/DATA.md), [identity assurance](docs/architecture/IDENTITY.md), and [security policy](SECURITY.md). No production deployment or institutional authorization is implied.
+
+## Trust boundary architecture
+
+```mermaid
+flowchart TD
+    subgraph B1["Boundary 1: Public repository and synthetic dev"]
+        REPO["Public source, contracts and synthetic fixtures"]
+        LOCK["Hash-pinned locks and SBOM verifier"]
+    end
+
+    subgraph B2["Boundary 2: Isolated private references (Out of band)"]
+        BOOKS["Private books and extracts (Never in Git or cloud AI)"]
+    end
+
+    subgraph B3["Boundary 3: Isolated simulation truth (Evaluation only)"]
+        TRUTH["SimulationTruthRecord and LaterOutcomeRecord"]
+    end
+
+    subgraph B4["Boundary 4: Institutional ingestion and evidence"]
+        GW["Authenticated ingestion gateway (Derives tenant and source)"]
+        QUAR["Redacted quarantine store"]
+        EVID["Tenant-scoped immutable events and evidence store"]
+    end
+
+    subgraph B5["Boundary 5: Point-in-time features and local inference"]
+        FEAT["FeatureConsumerBoundary (Cutoff and truth-isolation check)"]
+        INF["Local model worker (Verified weights, no outbound egress)"]
+    end
+
+    subgraph B6["Boundary 6: Policy, operator clients and optional local AI"]
+        IAM["Independent IAM and PDP enforcement"]
+        READ["Scoped read service (File, CLI, REST, optional MCP)"]
+        AI["Optional local assistant (No write or payment rights)"]
+    end
+
+    subgraph B7["Boundary 7: Institution-owned enforcement"]
+        BANK["Institution core ledger and human approvals"]
+    end
+
+    REPO --> GW
+    GW -->|"Invalid / secret / mismatch"| QUAR
+    GW -->|"Validated v1 contract"| EVID
+    EVID --> FEAT
+    TRUTH -.->|"Prohibited path (Blocked by boundary)"| FEAT
+    FEAT --> INF
+    INF --> IAM
+    EVID --> READ
+    IAM --> READ
+    READ --> AI
+    IAM -->|"Advisory or pre-authorized check"| BANK
+```
+
+Boundary invariants:
+
+- **B1 vs B2:** Private references never enter the public repository, build context, lockfiles, containers, or externally hosted AI services ([reference policy](docs/guides/BOOKS.md)).
+- **B3 vs B5:** Evaluation-only truth (`SimulationTruthRecord`, `LaterOutcomeRecord`) is isolated in a separate contract module (`geofintrust.contracts.truth`) and rejected by the feature consumer boundary.
+- **B4 ingestion authority:** Organization (`tenant_id`), authenticated source (`source`), authoritative live receive timestamp (`received_at`), and governed feature availability (`available_at`) are stamped from the authenticated gateway context, never trusted from untrusted payloads. Historical archive replay uses a separate explicitly trusted `HistoricalReplayContext`. All repository operations additionally verify an HMAC-SHA256 sealed, role-scoped, expiring `TenantExecutionContext` (`TenantContextAuthority`) strictly against a server-owned trusted current execution clock (completely separated from historical `as_of` cutoffs, event `received_at`, `replayed_at`, `confirmed_at`, and retention `cutoff_at`) prior to activating fail-closed PostgreSQL `FORCE ROW LEVEL SECURITY`. Quarantine diagnostics emit allowlisted schema categories only, suppress `event_id_hint` on all untrusted preflight failures, and never echo untrusted keys or values; quarantine purge audits derive actor provenance strictly from the verified execution context, require controlled reason codes, and block future cutoffs (`cutoff_at <= auth_now`).
+- **B5 vs B6/B7:** Model inference runs locally without external network egress; an unavailable model score stays explicit (`unavailable`) and never coerces to `0.0` or grants missing authorization.
+- **B6 vs B7:** Operator clients (CLI, REST, file export, optional MCP) and any optional local assistant share one server-side authorization layer and hold zero payment-execution, policy-publishing, or IAM-grant rights.
+
+## Actors, tenant scope, identifier scope, expiry and retention
+
+Per [ADR-02](docs/decisions/DECISIONS.md), initial deployments run one institution per installation while retaining strict `tenant_id` scoping on every record, query, and boundary check.
+
+| Actor | Permitted scope | Prohibited scope | Identifier scope and expiry |
+|---|---|---|---|
+| Customer | Own accounts and synthetic/permitted transfer intents within assigned tenant | Other customers, investigation queues, policy editing, truth tables | Opaque `issuer + subject_ref` per tenant (never email); bounded OIDC session with idle and absolute expiry |
+| Fraud analyst | Assigned cases, scoped evidence, draft dispositions | Policy approval, money movement, unassigned tenants or cases | Delegated identity re-checked on every follow-up; short-lived scoped cursor bound to case and cutoff |
+| Security analyst | Assigned sessions and pseudonymous risk evidence | Unscoped banking ledgers or raw secrets | Pseudonymous `subject_ref` and `session_ref`; explicit role and purpose binding |
+| Control owner | Draft controls, evidence attachment, remediation tracking | Self-approval of own compliance exceptions | Named role audit receipts; immutable version links |
+| Compliance reviewer | Approve applicability, review control results and exceptions | Operational payment execution or raw truth modification | Effective-dated policy approvals; signed review receipts |
+| Auditor | Read-only period-scoped immutable views and manifests | Mutating evidence, extending scope, exporting raw customer secrets | Time-boxed read grant; handle-based evidence export |
+| Agent workload | Explicit read/draft operations intersected with user grant and purpose | Interactive admin login, arbitrary SQL, shell, payment actions, broad exports | Short-lived machine credentials rotated on schedule with emergency revocation |
+| Ingestion source | Append-only v1 events for its single authenticated `(tenant_id, source)` pair | Cross-tenant writes, arbitrary schema versions, secret submission | Authenticated source identity bound to `(tenant_id, source)`; event ID idempotency key |
+
+### Identifier, expiry and retention classes
+
+| Class | Minimum fields retained | Expiry and deletion policy |
+|---|---|---|
+| Session and auth proof | `issuer`, `subject_ref`, `session_ref`, `verification_class`, `result`, `observed_device_ref` (no passwords, OTPs, access/refresh tokens) | Idle and absolute session expiry enforced server-side; immediate invalidation on logout, recovery, or revocation |
+| Transfer intent | `tenant_id`, `account_ref`, `beneficiary_ref`, `amount_minor`, `currency`, `intent_ref`, `intent_version`, `expires_at` | Single-use intent expiry; any change to amount, currency, or payee invalidates prior confirmation |
+| Quarantine record | `quarantine_id`, `tenant_id`, `authenticated_source`, `received_at`, redacted `reason_code` and `error_summary` (no raw secret values) | Short bounded operational triage retention with audited purge |
+| Evidence and decision receipts | Immutable IDs, UTC timestamps, policy/feature revisions, reason codes, evidence pointers | Institutional retention period covering projections, caches, exports, and backups; corrections are append-only |
+| Research simulation truth | `truth_id`, `scenario_name`, `seed_id`, true coordinates, `LaterOutcomeRecord` | Isolated offline evaluation storage only; excluded from online databases, features, and Git |
+
+## Critical assets and primary abuse cases
+
+| Abuse case | Target asset | Attack vector | Required control and verification |
+|---|---|---|---|
+| Cross-tenant or cross-account read/write | Customer accounts, cases, evidence | Manipulated `tenant_id`, `case_id`, or `account_ref` in payload or query | Gateway derives `tenant_id` from authenticated context; mismatch quarantined (`TENANT_MISMATCH`); `FeatureConsumerBoundary` raises `CrossTenantBoundaryError` |
+| Secret and token leakage | Passwords, OTPs, bearer/refresh tokens, API keys, raw prompts | Upstream app emits secret keys or JWT strings inside event `attrs` or logs | Deep recursive key and token-pattern scanner rejects and quarantines (`FORBIDDEN_SECRET_FIELD`) without echoing raw secret values |
+| Schema downgrade or currency ambiguity | Financial ledger and risk assessments | Unrecognized `schema_version`, float amounts, symbols (`€`, `$`), lowercase or unknown currency codes | Strict `schema_version == "1.0"`, integer `amount_minor > 0` (`strict=True`), explicit ISO-4217 allowlist (`AMBIGUOUS_CURRENCY`) |
+| Replay and conflicting duplicates | Event store and transfer ledger | Resubmitting same `event_id` with altered payload or replaying confirmed transfer intent | Event `(tenant_id, source, event_id)` + payload fingerprint deduplication (Phase 03); intent confirmation bound to exact `(intent_ref, version, amount, currency, payee)` |
+| Future or truth-label leakage | Point-in-time features and ML models | Passing `SimulationTruthRecord`, `LaterOutcomeRecord`, truth fields, or `available_at > decision_at` events into feature extraction | Separate `geofintrust.contracts.truth` module; `FeatureConsumerBoundary` raises `TruthLeakageError` or `TemporalLeakageError` |
+| Prompt injection via untrusted text | Operator assistant and read tools | Malicious merchant description or note requests broader case query or payment action | Bounded field lengths, strict allowlisted operations, output validator, and zero payment/privilege-grant tools |
+| Silent fail-open on missing data or model outage | Risk decisions and control assessments | Unavailable score coerced to `0.0` (low risk) or absent verification counted as `PASS` | `DecisionRecord` forbids numeric score when `score_status != "available"`; `ControlAssessmentRecord` forbids `PASS` with empty evidence or zero population |
+| False physical travel claim from VPN or uncertain observations | Customer friction and audit record | Treating a `network.endpoint` jump, merchant/processor event, identical timestamps, missing precision/confidence, or overlapping uncertainty circles as observed physical travel | `ObservationRecord` forbids `network.endpoint` from asserting physical presence; Phase 04A requires strictly ordered, same-subject, same-device `physical.estimate` observations with explicit precision, `confidence >= 0.80`, and non-overlapping uncertainty separation beyond a conservative anti-jitter margin before asserting `observed_physical` |
+| Same-tenant case-to-trace evidence relabelling | Case decisions, control assessments and audit receipts | Caller supplies one valid `case_id` paired with a different same-tenant `trace_id` to attribute another trace's evidence to the requested case | Server-owned `CaseTraceRegistry` enforces a per-tenant 1-to-1 bijection (`case_id` defaults strictly to `trace_id == case_id` unless explicitly bound); caller `trace_id` only verifies the authoritative binding and mismatches fail closed with non-disclosing `404` / exit `4` |
+
+## Account recovery, authenticator replacement, replay and privilege restoration
+
+Per [identity lifecycle requirements](docs/architecture/IDENTITY.md), recovery lowers or resets identity assurance and must never silently carry over prior payment approvals.
+
+### Recovery threat matrix
+
+| Threat | Abuse scenario | Mitigation | Target verification phases |
+|---|---|---|---|
+| Stolen authenticator | Attacker uses lost device or copied credential to approve new payee or re-enroll factor | Require fresh step-up bound to exact intent; revoke lost authenticators immediately; invalidate prior sessions and pending proofs | 18, 19, 29 (`T26`) |
+| Compromised recovery channel | Attacker hijacks email or SMS reset link to enroll replacement authenticator | Bind high-assurance recovery to independently verified identity evidence; send out-of-band alerts through established channels; apply hold period | 18, 20, 29 (`T26`) |
+| Support social engineering | Attacker persuades support to bypass MFA or restore transfer limits | Enforce dual control and separately authorized human reviewer for ambiguous recovery claims and early privilege restoration; log scoped receipts | 18, 20, 29 (`T26`) |
+| Account and state enumeration | Attacker probes recovery endpoints to discover valid subjects or active holds | Uniform non-disclosing responses, constant-shape error payloads, strict per-IP/per-subject rate limits | 18, 29 (`T09`, `T26`) |
+| Challenge and refresh-token replay | Attacker reuses expired recovery challenge or replays rotated refresh token | Single-use expiring challenges; atomic refresh-token rotation with replay detection that revokes the entire token family and forces fresh login | 18, 29 (`T26`) |
+| Lockout abuse (denial of service) | Attacker floods recovery/login failures to lock out legitimate customer | Progressive backoff, separate challenge vs login buckets, non-destructive verification escalation rather than permanent automated lockout | 18, 30 |
+| Premature privilege restoration | Attacker initiates high-value new-payee transfer immediately after recovery | Freeze new payees, privilege changes, and high-risk transfers during recovery window; require fresh step-up, renewed intent confirmation, and documented checks | 19, 20, 29 (`T10`, `T26`) |
+
+### Assurance levels, rate limits, retention and escalation by risk class
+
+| Risk class | Target assurance | Rate limits and expiry | Restricted actions and hold | Evidence retention and escalation |
+|---|---|---|---|---|
+| Low · Read-only account enquiry | `AAL-1` (valid OIDC session) | Bounded session idle/absolute expiry; standard API rate limit | None beyond tenant and owner check | Routine redacted access receipt; automated anomaly telemetry only |
+| Medium · Routine known-payee payment or device enrollment | `AAL-2` (fresh MFA step-up + intent binding) | Challenge single-use (`<= 5 min`), bounded retries (`<= 5` attempts per window) | Intent expires if unconfirmed; changed intent forces new confirmation | Decision and verification receipts retained per financial audit window; escalate repeated failures to security analyst |
+| High · Authenticator replacement, recovery, or new-payee transfer after recovery | `AAL-3` (independent identity verification + fresh hardware/strong factor + human check where ambiguous) | Single-use recovery token (`<= 15 min`), strict daily attempt cap (`<= 3`), immediate prior-session revocation | Block new payees, privilege changes, and transfers during hold period; require fresh step-up and renewed intent confirmation after restoration | Full redacted recovery audit trail (actor, channel, assurance evidence handles, approver role); mandatory human compliance/fraud-lead escalation for ambiguous claims or repeated recoveries |
+| Workload · Service and agent identities | Scoped short-lived machine credential (no interactive customer recovery) | Short TTL, mandatory scheduled rotation, bounded overlap, instant disablement | Intersected delegated user + workload scope; zero payment or policy-write rights | Log allowed and denied tool receipts; alert and disable immediately on rejected post-rotation credential reuse (Phase 27) |
+
+## Time semantics specification
+
+Every v1 contract enforces timezone-aware UTC instants (`Z` or `+00:00`) and separates five distinct timestamps so historical decisions remain reproducible when delayed or retrospective records arrive:
+
+| Timestamp | Field name | Meaning | Ordering and visibility invariant |
+|---|---|---|---|
+| Event time | `occurred_at` | When the event happened at the origin system | `occurred_at <= received_at` (reject future-dated events beyond ingestion time) |
+| Ingestion time | `received_at` | Authoritative UTC instant stamped unconditionally by the gateway on live receipt (or verified `<= replayed_at` under separate `HistoricalReplayContext`) | Derived from gateway clock on live ingestion; immutable once stored |
+| Feature availability time | `available_at` | Earliest UTC instant at which the event is eligible for feature computation | Independently governed (`available_at >= received_at`); prevents untrusted payloads from backdating feature availability |
+| Source completeness watermark | `complete_through_at` (with append-only `confirmed_at` and platform `available_at` history) | Authoritative time through which a source feed is confirmed complete, when the source confirmed or observed status (`confirmed_at`), and when the platform learned it (`available_at`) | Distinct from `latest_occurred_at` and `latest_received_at`; enforced monotonically at the database level (`complete_through_at` and `completeness_available_at`); `as_of` queries and historical reconciliation read only history with `confirmed_at <= as_of` **and** `available_at <= as_of`, preventing late-arriving confirmations or status changes from retrospectively altering earlier cutoffs while preserving explicit `unknown` and `stale` states |
+| Decision time (cutoff) | `decision_at` / `as_of` | Point-in-time cutoff for feature extraction, risk scoring, and control checks | A feature consumer may read an event only when `occurred_at <= decision_at` **and** `available_at <= decision_at` |
+| Later outcome time | `effective_at` and `observed_at` | When a retrospective fraud/dispute label applied (`effective_at`) and became known (`observed_at`) | Isolated in `LaterOutcomeRecord` (evaluation-only); strictly excluded from any earlier prediction or feature consumer |
+| Authorization execution clock | Server-owned `TenantContextAuthority` UTC clock | Current wall-clock instant used exclusively to verify capability issuance and expiry | Strictly separated from historical cutoffs, receipt, replay, confirmation, and purge cutoffs; untrusted callers cannot choose authorization time (deterministic test clocks are injected only at authority construction) |
+
+---
+
+# Storage operations and recovery procedures
+
+**Phase 03A final corrected baseline (2026-12-29 UTC).** This runbook defines PostgreSQL/PostGIS schema boundaries, trusted tenant execution contexts with separated authorization clocks, least-privilege roles, schema migrations (`0001_initial_storage` → `0002_phase03a_remediation` → `0003_phase03a_final_remediation` → `0004_phase03a_availability`), populated-database migration safeguards with historical finding-ID alias traceability, backup and clean-environment restore reconciliation, append-only historical completeness watermarks separating source confirmation time from trusted platform availability time with DB-enforced monotonicity, repeated conflict deduplication, and retention-safe quarantine purge procedures. Keep real credentials outside Git and bind local development databases strictly to loopback (`127.0.0.1`).
+
+## Schema, context and role separation
+
+Repository operations enforce defense in depth across three layers:
+
+1. **Trusted tenant execution context and separated authorization clock (`TenantContextAuthority` / `TenantExecutionContext`):** Every repository method requires a server-issued, HMAC-SHA256 sealed, role-scoped (`ingest`, `reader`, `config`, `eval`), expiring capability context rather than a raw caller-supplied tenant string. Authorization expiry is evaluated exclusively against the authority's trusted current UTC execution clock — never against historical `as_of` cutoffs, event `received_at`, replay `replayed_at`, completeness `confirmed_at`, or retention `cutoff_at` timestamps. Deterministic test clocks may be injected only at `TenantContextAuthority` construction, never by repository callers. Forged, wrong-role, cross-tenant, or expired contexts fail before any database query executes.
+2. **Fail-closed PostgreSQL Row-Level Security:** All eleven tables enforce `FORCE ROW LEVEL SECURITY` requiring transaction-local `app.current_tenant`. Unset or mismatched tenant sessions return zero rows and reject writes.
+3. **Least-privilege non-superuser roles:**
+
+| Schema | Tables | Purpose | Authorized roles | Explicitly denied |
+|---|---|---|---|---|
+| `evidence` | `observable_events` | Immutable v1 observable events, payload SHA-256 fingerprint, PostGIS `GEOGRAPHY(POINT, 4326)` | `gft_ingest_role` (`SELECT, INSERT` only), `gft_reader_role` (`SELECT`), `gft_eval_role` (`SELECT`) | `UPDATE` and `DELETE` for application roles; `gft_config_role` |
+| `operations` | `ingestion_quarantine`, `quarantine_purge_audit`, `quality_findings`, `quality_finding_aliases`, `outbox_events`, `source_watermarks`, `source_completeness_history` | Redacted quarantine, privacy-safe purge audit, deduplicated conflict findings, historical finding-ID consolidation aliases, transactional outbox, counters, monotonic completeness watermarks, and append-only historical completeness confirmations | `gft_ingest_role` (scoped writes; strictly `SELECT, INSERT` on `quarantine_purge_audit` and `source_completeness_history`; `SELECT` only on `quality_finding_aliases`), `gft_reader_role` (`SELECT`) | `UPDATE`/`DELETE` on append-only audit/history/alias tables; `gft_config_role`, `gft_eval_role` |
+| `private_config` | `runtime_settings` | Tenant-scoped adapter and operational configuration | `gft_config_role` (`SELECT, INSERT, UPDATE`) | `gft_ingest_role`, `gft_reader_role`, `gft_eval_role` |
+| `research_truth` | `simulation_truth`, `later_outcomes` | Isolated offline evaluation truth and delayed outcomes | `gft_eval_role` (`SELECT, INSERT`) | `gft_ingest_role`, `gft_reader_role`, `gft_config_role`, `PUBLIC` |
+
+## Deduplication, repeated conflicts and historical completeness availability
+
+- Every observable event carries a unique key on `(tenant_id, source, event_id)` and a canonical SHA-256 digest over logical event content (`canonical_payload_sha256`, excluding delivery timestamps `received_at` and `available_at`).
+- **Identical replay:** `INSERT ... ON CONFLICT DO NOTHING` matches the existing `payload_sha256`, increments `duplicate_count` in `operations.source_watermarks`, and returns the existing receipt without adding a second logical event or a duplicate outbox message.
+- **Conflicting duplicate and repeated conflict variants:** `operations.quality_findings` enforces `UNIQUE (tenant_id, source, event_id, conflicting_payload_sha256)`.
+  - First arrival of a distinct conflicting payload creates one analyst-facing `CONFLICTING_DUPLICATE` finding (`occurrence_count = 1`), emits one `quality.conflict_detected` outbox event, and increments `conflict_count` (original `evidence.observable_events` row remains untouched).
+  - Repeated deliveries of the **exact same conflicting variant** atomically increment `quality_findings.occurrence_count` and `source_watermarks.conflict_repeat_count` and update `last_seen_at` without creating duplicate analyst findings or duplicate outbox alerts.
+  - A second **distinct** conflicting payload creates a separate finding row and notification.
+  - Historical finding identifiers consolidated from pre-`0002` schemas remain resolvable via `operations.quality_finding_aliases` and `ReaderRepository.resolve_quality_finding()`.
+- **Latest seen times vs authoritative completeness history:** Event ingestion updates only `latest_occurred_at` and `latest_received_at`. Authoritative source completeness (`complete_through_at`, `completeness_status`, `completeness_manifest_ref`, `completeness_confirmed_at`, `completeness_available_at`) remains explicitly `unknown` (`NULL`) until confirmed via `confirm_source_completeness()` or explicitly transitioned via `record_source_completeness_status()` (`unknown` / `stale`).
+- **Separation of source confirmation time from trusted platform availability time (H-01):** Every confirmation and explicit status transition records both the source/monitor timestamp (`confirmed_at`, validated `complete_through_at <= confirmed_at <= available_at`) and the trusted platform knowledge/availability timestamp (`available_at`, stamped unconditionally from the server's trusted execution clock `auth_now`).
+- **Atomic database-level monotonicity:** PostgreSQL trigger `trg_enforce_monotonic_completeness` (`BEFORE UPDATE` on `operations.source_watermarks`) atomically rejects any concurrent or direct-SQL regression of `complete_through_at` or `completeness_available_at` (including clearing to `NULL`) with `check_violation`, rolling back the transaction cleanly so no stale history or outbox row persists. Legitimate late-arriving producer confirmations (earlier `confirmed_at` advancing `complete_through_at` at a newer `available_at`) succeed without regressing platform availability or corrupting earlier cutoffs.
+- **Point-in-time historical completeness (`as_of`) and reconciliation field scoping:**
+  - Every confirmation and status transition appends an immutable row to `operations.source_completeness_history` (`SELECT, INSERT` only for `gft_ingest_role`).
+  - Both `get_source_completeness_as_of(..., as_of=...)` and `get_reconciliation(..., as_of=...)` filter strictly on `confirmed_at <= as_of AND available_at <= as_of` (ordered by `available_at DESC, confirmed_at DESC, id DESC`), ensuring late-arriving confirmations or delayed status changes can never retrospectively alter earlier `as_of` investigations while preserving explicit `unknown` and `stale` states.
+  - `ReconciliationReport` explicitly separates **current operational accounting fields** (`counts_scope == "current"` evaluated at `reconciled_at`: `watermark_*`, `live_*`, `cumulative_quarantined`, `active_quarantined`, `purged_quarantined`, `audited_purged_quarantined`, `expired_unpurged_quarantined`, `live_outbox_total`, `latest_occurred_at`, `latest_received_at`) from **completeness snapshot fields** (`completeness_scope` in `{"current", "historical_as_of"}` at `completeness_as_of`: `complete_through_at`, `completeness_status`, `completeness_manifest_ref`, `completeness_confirmed_at`, `completeness_available_at`). Historical point-in-time investigations must read events via `list_events(..., cutoff_at=as_of)` and completeness via `get_source_completeness_as_of(..., as_of=as_of)` rather than current operational totals.
+
+## Schema upgrade, populated-database migration and rollback
+
+1. Export `GFT_DATABASE_URL` pointing to the loopback PostgreSQL/PostGIS database under the migration owner role (never commit credentials to `alembic.ini`).
+2. Inspect revisions with `alembic current` and `alembic history` (`0001_initial_storage` → `0002_phase03a_remediation` → `0003_phase03a_final_remediation` → `0004_phase03a_availability`).
+3. Apply upgrades inside a controlled window: `alembic upgrade head`.
+   - **Populated Phase 03 (`0001`) conflict consolidation and alias traceability (M-01):** Before deleting redundant duplicate `(tenant_id, source, event_id, conflicting_payload_sha256)` rows and applying `uq_quality_finding_variant`, migration `0002_phase03a_remediation` creates RLS-protected `operations.quality_finding_aliases` (with a foreign key to canonical `operations.quality_findings`) and records every consolidated `historical_finding_id`, `canonical_finding_id`, `original_detected_at`, `original_status`, `consolidated_at`, and `consolidation_migration`. Historical `operations.outbox_events` rows remain unaltered and every archived finding reference remains resolvable via `ReaderRepository.resolve_quality_finding()`. The canonical row (`MIN(id)`) preserves `occurrence_count = COUNT(*)`, `detected_at = MIN(detected_at)`, `last_seen_at = MAX(detected_at)`, open-status precedence, and rebalanced `source_watermarks.conflict_count` + `conflict_repeat_count` totals.
+   - **Populated Phase 03 (`0001`) legacy quarantine purge treatment:** Whenever `source_watermarks.quarantined_count` exceeds active `operations.ingestion_quarantine` rows during `0001` → `0002`, the migration preserves cumulative accounting by setting `quarantined_purged_count` to the exact delta and inserting an explicit audit row in `operations.quarantine_purge_audit` (`authorized_by_role = 'legacy-migration-0002'`, upgraded in `0003` with `authorized_principal = 'alembic-migration-0002'`, `context_id = NULL`, `reason = 'PRE_0002_UNTRACKED_PURGE_RECONCILED'`).
+   - **Completeness history & availability backfill (`0002` → `0003` → `0004`):** Pre-existing confirmed/stale `source_watermarks` rows backfill cleanly into `operations.source_completeness_history` (`0003`) and populate `available_at = confirmed_at` / `completeness_available_at = completeness_confirmed_at` (`0004`) with zero evidence loss.
+4. Verify role grants (`apply_role_grants`), RLS policies, monotonic trigger, and PostGIS availability (`SELECT PostGIS_Version()`).
+5. To rehearse rollback on a non-production database, test `alembic downgrade 0003_phase03a_final_remediation`, `alembic downgrade 0002_phase03a_remediation`, `alembic downgrade 0001_initial_storage`, `alembic downgrade base`, and `alembic upgrade head`. Never downgrade a database holding retained audit history without a verified backup first.
+
+## Backup, clean restore and count reconciliation
+
+1. Create a consistent custom-format archive outside the repository checkout (never store `.dump` files in Git):
+   ```sh
+   pg_dump --format=custom --no-owner --no-privileges --dbname="$GFT_SOURCE_DB_URL" --file="$BACKUP_PATH"
+   ```
+2. Provision a fresh clean target database with PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis`) and scoped roles (`deployment/postgres/init_roles.sh` or `provision_scoped_roles`).
+3. Restore the archive into the clean target database and re-apply least-privilege role grants (`apply_role_grants`):
+   ```sh
+   pg_restore --clean --if-exists --no-owner --no-privileges --dbname="$GFT_TARGET_DB_URL" "$BACKUP_PATH"
+   ```
+4. Reconcile exact row counts across all eleven tables in all four schemas (`evidence.observable_events`, `operations.ingestion_quarantine`, `operations.quarantine_purge_audit`, `operations.quality_finding_aliases`, `operations.quality_findings`, `operations.outbox_events`, `operations.source_watermarks`, `operations.source_completeness_history`, `private_config.runtime_settings`, `research_truth.simulation_truth`, `research_truth.later_outcomes`) and confirm `ReconciliationReport.is_reconciled` holds:
+   - `watermark_accepted == live_events`
+   - `watermark_conflict == live_conflicts` and `watermark_conflict + watermark_conflict_repeat == SUM(quality_findings.occurrence_count)`
+   - `cumulative_quarantined == active_quarantined + purged_quarantined` and `purged_quarantined == SUM(quarantine_purge_audit.purged_count)`
+5. Re-run cross-tenant RLS denial, sealed-context denial, historical completeness lookup, and truth-role denial checks against the restored database.
+
+## Expiry, retention and acceptance testing
+
+- **Quarantine records (`operations.ingestion_quarantine`):** Carry explicit `expires_at` UTC timestamps (default 30 days), allowlisted diagnostic summaries, and strictly gated `event_id_hint` values (suppressed for malformed, oversized, secret-bearing, unsupported-version, unsupported-type, cross-tenant, and spoofed-source payloads).
+- **Retention-safe quarantine purge (`purge_expired_quarantine`):**
+  - Derives audit identity strictly from the verified `TenantExecutionContext` (`authorized_by_role = role_scope`, `authorized_principal = principal_id`, `context_id = context_id`, `purged_at = auth_now`) — never from caller-supplied role strings or timestamps.
+  - Enforces controlled purge reason codes both in Python and via DB CHECK constraint (`TTL_EXPIRED`, `RETENTION_POLICY_PURGE`, `LEGAL_ERASURE_APPROVED`, plus migration-only `PRE_0002_UNTRACKED_PURGE_RECONCILED`).
+  - Rejects any future retention cutoff (`cutoff_at > auth_now` in repository and `cutoff_at <= purged_at` DB CHECK constraint), preventing premature deletion.
+  - Atomically deletes expired rows, increments `source_watermarks.quarantined_purged_count` per source, writes a privacy-safe row to `operations.quarantine_purge_audit`, and emits `quarantine.purged` to `operations.outbox_events`.
+- **Observable evidence (`evidence.observable_events`):** Append-only for application roles (`retention_until` records policy expiry). Corrections append linked revision records rather than mutating prior rows.
+- **Strict acceptance mode:** Run live database acceptance suites with `GFT_REQUIRE_LIVE_DB=1` so missing Docker or unexpected container startup failures fail hard rather than silently skipping mandatory tests.

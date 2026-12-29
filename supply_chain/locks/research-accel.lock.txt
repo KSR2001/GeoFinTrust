@@ -1,0 +1,4 @@
+# GeoFinTrust optional accelerator research Python lockfile (Phase 01A approved empty baseline)
+# Policy: exact ==version pins with --hash=sha256:... for reviewed accelerator wheels only.
+# Never required for CPU-first baseline tests or synthetic demonstrations.
+# Deferred until separately approved ML training phases.

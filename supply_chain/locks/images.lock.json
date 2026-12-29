@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "track": "images",
+  "status": "approved_locked",
+  "require_digest_pin": true,
+  "images": [
+    {
+      "reference": "docker.io/postgis/postgis@sha256:c4c424f996dad4a871e94ec161c8cebe9721e7654d5cef36a3d2b0b94be5d30a",
+      "tag_hint": "17-3.7",
+      "purpose": "Local PostgreSQL 17 + PostGIS 3.7 database service (Phases 03+)",
+      "approved_date_utc": "2026-12-29",
+      "review_expiry_utc": "2027-03-29"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# GeoFinTrust CPU-first research Python lockfile (Phase 01A approved empty baseline)
+# Policy: exact ==version pins with --hash=sha256:... for reviewed CPU wheels only.
+# Kept strictly separate from optional accelerator builds (research-accel.lock.txt).
+# Deferred until Simulation/GIS/ML phases with explicit owner approval.
