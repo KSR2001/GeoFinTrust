@@ -25,8 +25,11 @@ dev = [
   "pytest==9.2.0",
   "ruff==0.17.8",
 ]
-# Deferred research tracks remain empty until separately approved.
-research-cpu = []
+# Owner-approved Phase 13 CPU-only research track; accelerator track stays deferred.
+research-cpu = [
+  "numpy==2.6.0",
+  "torch==2.16.0+cpu",
+]
 research-accel = []
 
 [tool.geofintrust.supply_chain]
