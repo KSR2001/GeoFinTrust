@@ -4,7 +4,7 @@ Use the [research registers](REPORT_PROTOCOL.md) for every comparison and preser
 
 ## Splits
 
-For the proposed 90-day run, an illustrative chronological split uses days 1–54 for fitting, 55–66 for selection, 67–75 for calibration and threshold choice, and 76–90 for final evaluation. Purge overlapping target windows, embargo labels beyond each cutoff and avoid splitting one incident across partitions. Disclose any historical context carried through when emulating existing customers. Use independent customer-disjoint, unseen-region, unseen-scenario and new-seed tests as separate comparisons. Generate more data if too few mature incidents support the estimate.
+For the proposed 90-day run, an illustrative chronological split uses days 1–54 for fitting, 55–66 for selection, 67–75 for calibration and threshold choice, and 76–90 for final evaluation. Purge overlapping target windows, embargo labels beyond each cutoff and avoid splitting one incident across partitions. Disclose any historical context carried through when emulating existing customers. Use independent customer-disjoint, unseen-region, unseen-scenario and new-seed tests as separate comparisons. Generate more data if too few mature incidents support the estimate. Phase 11 implements this split, purge, embargo, reconciliation and quality audit pipeline under `src/geofintrust/datasets/` with a published synthetic [Data Card](DATA_CARD_PHASE11.md).
 
 ## Ablations
 
