@@ -206,6 +206,7 @@
     "src/geofintrust/simulation/banking.py",
     "src/geofintrust/simulation/config.py",
     "src/geofintrust/simulation/engine.py",
+    "src/geofintrust/simulation/incidents.py",
     "src/geofintrust/simulation/observations.py",
     "src/geofintrust/simulation/scheduler.py",
     "src/geofintrust/simulation/seeds.py",
