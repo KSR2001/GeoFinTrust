@@ -1,0 +1,252 @@
+{
+  "acquired_at": "2026-12-30T09:08:00Z",
+  "available_at": "2026-12-30T09:15:00Z",
+  "axis_order_convention": "Application models: named (latitude, longitude); GeoJSON & PostGIS: (longitude, latitude)",
+  "coverage_bbox": {
+    "crs": "EPSG:4326",
+    "max_latitude": 52.08,
+    "max_longitude": 7.82,
+    "min_latitude": 51.4,
+    "min_longitude": 7.25
+  },
+  "data_classification": "public_licensed_reference",
+  "dataset_id": "GEO-NRW-MS-DO",
+  "dataset_version": "2026.12.30-r1",
+  "dataset_version_id": "GEO-NRW-MS-DO@2026.12.30-r1",
+  "derived_artifacts": [
+    {
+      "artifact_id": "admin_boundaries",
+      "axis_order": "longitude,latitude",
+      "crs": "EPSG:4326",
+      "imported_count": 15,
+      "licence_ids": [
+        "dl-de/zero-2-0"
+      ],
+      "media_type": "application/geo+json",
+      "rejected_count": 0,
+      "relative_filename": "admin_boundaries.geojson",
+      "sha256": "dad6f094603fbf4ca9ecf54095b0ac9a129652b1aa113106045a07f6f6068312",
+      "size_bytes": 387333,
+      "skipped_count": 381,
+      "source_ids": [
+        "geobasis_nrw_dvg2"
+      ]
+    },
+    {
+      "artifact_id": "public_places",
+      "axis_order": "longitude,latitude",
+      "crs": "EPSG:4326",
+      "imported_count": 38,
+      "licence_ids": [
+        "ODbL-1.0",
+        "dl-de/zero-2-0"
+      ],
+      "media_type": "application/geo+json",
+      "rejected_count": 0,
+      "relative_filename": "public_places.geojson",
+      "sha256": "7880d831a18b6e4c6ab2eb3e45ce06c5ee3efd6d184f0aff988bd60c1b19589a",
+      "size_bytes": 25045,
+      "skipped_count": 73,
+      "source_ids": [
+        "openstreetmap_overpass_places",
+        "geobasis_nrw_dvg2"
+      ]
+    },
+    {
+      "artifact_id": "network_endpoints",
+      "axis_order": "longitude,latitude",
+      "crs": "EPSG:4326",
+      "imported_count": 7,
+      "licence_ids": [
+        "CC-BY-4.0"
+      ],
+      "media_type": "application/geo+json",
+      "rejected_count": 0,
+      "relative_filename": "network_endpoints.geojson",
+      "sha256": "e3172f25cea2d63f785e1d7c97c9387d68439e0f3c75f0a087423dd8d6f0c5fe",
+      "size_bytes": 4951,
+      "skipped_count": 34315,
+      "source_ids": [
+        "geonames_cities15000"
+      ]
+    },
+    {
+      "artifact_id": "road_graph",
+      "axis_order": "longitude,latitude",
+      "crs": "EPSG:4326",
+      "imported_count": 9587,
+      "licence_ids": [
+        "ODbL-1.0"
+      ],
+      "media_type": "application/gzip",
+      "rejected_count": 0,
+      "relative_filename": "road_graph.json.gz",
+      "sha256": "3c769c2f094c7d0ac32af918f08c456f0c8ee38a111025da65308091551958a6",
+      "size_bytes": 820515,
+      "skipped_count": 20,
+      "source_ids": [
+        "openstreetmap_overpass_roads"
+      ]
+    }
+  ],
+  "derived_bundle_sha256": "00e535e0703030996eb84616c55852e74397c705818df976748d87447b6b8faa",
+  "destination_crs": "EPSG:4326",
+  "effective_from": "2025-11-12T00:00:00Z",
+  "effective_until": null,
+  "filtering_and_simplification_rules": [
+    "Administrative boundaries: 15 official NRW municipalities (Münster, Dortmund and 13 connecting corridor municipalities); full DVG2 vertices retained without lossy simplification.",
+    "Road graph: motorway, trunk, primary, secondary across full corridor [51.41..52.06N, 7.30..7.78E] plus tertiary inside Münster and Dortmund urban boxes; private/no motor_vehicle ways excluded.",
+    "Road contraction: exact un-simplified WGS 84 Vincenty geodesic edge lengths preserved; degree-2 pass-through nodes with matching attributes contracted; visual polylines simplified at ~8m tolerance.",
+    "Public places: railway stations, major universities, town halls, major public squares and Dortmund Airport (DTM) within corridor boundaries; residential addresses and private records strictly excluded.",
+    "Network endpoints: 7 curated GeoNames hubs (including Singapore for GF-017) kept structurally separate from physical places."
+  ],
+  "known_limitations": [
+    "Turn-restriction relations, live traffic, toll/dimension limits and non-motorized modes are not modelled.",
+    "Residential streets below tertiary class are omitted to keep the regional extract bounded for CPU-first execution.",
+    "ETRS89 (EPSG:25832) to WGS 84 (EPSG:4326) uses GRS 80/WGS 84 coincidence assumption (<1 m regional offset).",
+    "Modern map extract timestamps do not prove that a road, place or boundary existed at earlier historical investigation cutoffs."
+  ],
+  "original_crs_summary": "EPSG:25832 (NRW DVG2) and EPSG:4326 (OSM, GeoNames)",
+  "reproducible_import_procedure": [
+    "1. Download official raw archives into gitignored data/raw/phase05/ (Geobasis NRW DVG2, GeoNames cities15000, single-shot bounded OSM Overpass roads & places).",
+    "2. Run geofintrust.geography.importers.build_phase05_reference_bundle(Path('data/raw/phase05'), Path('data/reference/phase05_muenster_dortmund'), ...).",
+    "3. Verify manifest.json and all derived SHA-256 digests via load_and_verify_manifest().",
+    "4. Import idempotently into PostgreSQL/PostGIS via GeographyRepository.import_bundle() under migration 0005_phase05_geography."
+  ],
+  "routing_profile": {
+    "allowed_road_classes": [
+      "motorway",
+      "motorway_link",
+      "trunk",
+      "trunk_link",
+      "primary",
+      "primary_link",
+      "secondary",
+      "secondary_link",
+      "tertiary",
+      "tertiary_link"
+    ],
+    "cost_metric": "road_distance_meters",
+    "default_speeds_kph": {
+      "motorway": 110.0,
+      "motorway_link": 60.0,
+      "primary": 70.0,
+      "primary_link": 45.0,
+      "secondary": 60.0,
+      "secondary_link": 40.0,
+      "tertiary": 50.0,
+      "tertiary_link": 35.0,
+      "trunk": 90.0,
+      "trunk_link": 50.0
+    },
+    "excluded_access_values": [
+      "no",
+      "private"
+    ],
+    "limitations": [
+      "OSM turn-restriction relations (type=restriction) are not modelled.",
+      "Conditional time-of-day, seasonal, toll and vehicle-dimension restrictions are excluded.",
+      "Estimated duration uses static posted or road-class default speeds without live traffic.",
+      "Residential and service streets below tertiary class are excluded by bounded extract scope; endpoints snap to the nearest regional arterial junction within max_snap_distance_meters.",
+      "Road routing covers motor_vehicle arterial travel only; pedestrian, cycling and rail routing are out of Phase 05 scope."
+    ],
+    "max_snap_distance_meters": 1500.0,
+    "max_visited_nodes": 50000,
+    "profile_id": "motor_vehicle_regional_v1",
+    "respects_oneway": true,
+    "transport_mode": "motor_vehicle"
+  },
+  "schema_version": "1.0",
+  "source_code_licence_separation_note": "GeoFinTrust Python source code is Apache-2.0. Derived geographical datasets retain their upstream licences (dl-de/zero-2-0, ODbL-1.0, CC-BY-4.0) documented in LICENSES_AND_ATTRIBUTION.txt and visible in the offline map viewer.",
+  "source_published_at": "2025-11-12T00:00:00Z",
+  "sources": [
+    {
+      "acquired_at": "2026-12-30T09:08:00Z",
+      "attribution_text": "Geobasis NRW (dl-de/zero-2-0)",
+      "axis_order_convention": "Input (easting, northing) metres -> GeoJSON/PostGIS (longitude, latitude) degrees",
+      "dataset_version_or_publication_date": "DVG2 STAND 2025-11-12",
+      "destination_crs": "EPSG:4326",
+      "geographic_coverage": "Münster, Dortmund and 13 connecting NRW corridor municipalities",
+      "licence_id": "dl-de/zero-2-0",
+      "licence_name": "Datenlizenz Deutschland - Zero - Version 2.0",
+      "licence_url": "https://www.govdata.de/dl-de/zero-2-0",
+      "official_source_url": "https://www.opengeodata.nrw.de/produkte/geobasis/vkg/dvg/dvg2/dvg2_EPSG25832_Shape.zip",
+      "original_crs": "EPSG:25832",
+      "redistribution_conditions": "Unrestricted use, modification and redistribution under dl-de/zero-2-0.",
+      "source_artifact_bytes": 2617474,
+      "source_artifact_filename": "dvg2_EPSG25832_Shape.zip",
+      "source_artifact_sha256": "345d09336a0e80dbd76080a286414daa1c303afce2eb602149a3848f605ac5ff",
+      "source_id": "geobasis_nrw_dvg2",
+      "source_organisation": "Geobasis NRW (Bezirksregierung Köln)",
+      "source_published_at": "2025-11-12T00:00:00Z",
+      "transformation_method": "Krüger 4th-order inverse Transverse Mercator (EPSG:25832 -> EPSG:4326); ETRS89/WGS84 coincident at regional scale (<1m); cross-verified against PostGIS ST_Transform",
+      "transformation_software_versions": "Python 3.12.16 stdlib + GeoFinTrust geography.importers 0.1.0.dev0"
+    },
+    {
+      "acquired_at": "2026-12-30T09:08:00Z",
+      "attribution_text": "© OpenStreetMap contributors (ODbL 1.0)",
+      "axis_order_convention": "OSM JSON named lat/lon -> GeoJSON/PostGIS (longitude, latitude); application contracts named latitude/longitude",
+      "dataset_version_or_publication_date": "2026-12-30T09:05:06Z",
+      "destination_crs": "EPSG:4326",
+      "geographic_coverage": "Bounded Münster-Dortmund regional corridor [51.41..52.06N, 7.30..7.78E]",
+      "licence_id": "ODbL-1.0",
+      "licence_name": "Open Database License 1.0",
+      "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "official_source_url": "https://overpass-api.de/api/interpreter",
+      "original_crs": "EPSG:4326",
+      "redistribution_conditions": "Visible attribution required; share-alike (ODbL 1.0) applies to distributed derived databases; separate from Apache-2.0 source code.",
+      "source_artifact_bytes": 17356688,
+      "source_artifact_filename": "osm_roads_muenster_dortmund.json",
+      "source_artifact_sha256": "2f97f85afd8e6c7d2dc3d2cee572a0c1ba293c82d3c57c66ec1f948498f11445",
+      "source_id": "openstreetmap_overpass_roads",
+      "source_organisation": "OpenStreetMap contributors (via Overpass API)",
+      "source_published_at": "2026-12-30T09:05:06Z",
+      "transformation_method": "Road-class/access filtering, exact WGS 84 Vincenty geodesic length aggregation, topological degree-2 junction contraction, 8m Douglas-Peucker visual polyline compaction",
+      "transformation_software_versions": "Python 3.12.16 stdlib + GeoFinTrust geography.importers 0.1.0.dev0"
+    },
+    {
+      "acquired_at": "2026-12-30T09:08:00Z",
+      "attribution_text": "© OpenStreetMap contributors (ODbL 1.0)",
+      "axis_order_convention": "OSM JSON named lat/lon -> GeoJSON/PostGIS (longitude, latitude)",
+      "dataset_version_or_publication_date": "2026-12-30T09:05:06Z",
+      "destination_crs": "EPSG:4326",
+      "geographic_coverage": "Münster and Dortmund public landmarks (stations, universities, town halls, squares, DTM airport)",
+      "licence_id": "ODbL-1.0",
+      "licence_name": "Open Database License 1.0",
+      "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "official_source_url": "https://overpass-api.de/api/interpreter",
+      "original_crs": "EPSG:4326",
+      "redistribution_conditions": "Visible attribution required; share-alike (ODbL 1.0) applies to distributed derived databases; separate from Apache-2.0 source code.",
+      "source_artifact_bytes": 87747,
+      "source_artifact_filename": "osm_places_muenster_dortmund.json",
+      "source_artifact_sha256": "2264889e7cc6526a159959bf5167a0f2e099ba635bb8368d40d09e147509155d",
+      "source_id": "openstreetmap_overpass_places",
+      "source_organisation": "OpenStreetMap contributors (via Overpass API)",
+      "source_published_at": "2026-12-30T09:05:06Z",
+      "transformation_method": "Public-landmark allowlist filtering, point-in-polygon assignment to NRW municipalities, deduplication, zero residential addresses",
+      "transformation_software_versions": "Python 3.12.16 stdlib + GeoFinTrust geography.importers 0.1.0.dev0"
+    },
+    {
+      "acquired_at": "2026-12-30T09:08:00Z",
+      "attribution_text": "GeoNames (CC BY 4.0, subset extract)",
+      "axis_order_convention": "GeoNames TSV (lat, lon) -> GeoJSON/PostGIS (longitude, latitude)",
+      "dataset_version_or_publication_date": "2026-12-30T02:54:25Z",
+      "destination_crs": "EPSG:4326",
+      "geographic_coverage": "7 international network reference hubs (Singapore, Frankfurt, Amsterdam, London, Zürich, New York, Tokyo)",
+      "licence_id": "CC-BY-4.0",
+      "licence_name": "Creative Commons Attribution 4.0 International",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "official_source_url": "https://download.geonames.org/export/dump/cities15000.zip",
+      "original_crs": "EPSG:4326",
+      "redistribution_conditions": "Attribution, licence link and indication of subset modification required under CC BY 4.0.",
+      "source_artifact_bytes": 3374920,
+      "source_artifact_filename": "cities15000.zip",
+      "source_artifact_sha256": "4acc42e5dceb6354b4dcb726a6fff6bd36ffdcddf0397880f495346c6fd529a3",
+      "source_id": "geonames_cities15000",
+      "source_organisation": "GeoNames",
+      "source_published_at": "2026-12-30T02:54:25Z",
+      "transformation_method": "Deterministic GeoNames ID allowlist filtering to separate network endpoint references with explicit coarse IP uncertainty radii",
+      "transformation_software_versions": "Python 3.12.16 stdlib + GeoFinTrust geography.importers 0.1.0.dev0"
+    }
+  ]
+}

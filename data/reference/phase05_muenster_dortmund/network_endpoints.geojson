@@ -1,0 +1,170 @@
+{
+  "attribution": "GeoNames (CC BY 4.0, subset extract)",
+  "crs_note": "RFC 7946 WGS 84 (EPSG:4326), longitude-first [lon, lat]",
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          8.55,
+          47.36667
+        ],
+        "type": "Point"
+      },
+      "id": "NET-CH-ZRH",
+      "properties": {
+        "attribution": "GeoNames (CC BY 4.0, subset extract)",
+        "country_code": "CH",
+        "endpoint_ref_id": "NET-CH-ZRH",
+        "label": "Zürich",
+        "licence_id": "CC-BY-4.0",
+        "region_type": "network_endpoint_reference",
+        "representative_uncertainty_meters": 15000.0,
+        "source_dataset": "geonames_cities15000",
+        "source_feature_id": "geonameid:2657896",
+        "timezone_name": "Europe/Zurich"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          8.68417,
+          50.11552
+        ],
+        "type": "Point"
+      },
+      "id": "NET-DE-FRA",
+      "properties": {
+        "attribution": "GeoNames (CC BY 4.0, subset extract)",
+        "country_code": "DE",
+        "endpoint_ref_id": "NET-DE-FRA",
+        "label": "Frankfurt am Main",
+        "licence_id": "CC-BY-4.0",
+        "region_type": "network_endpoint_reference",
+        "representative_uncertainty_meters": 20000.0,
+        "source_dataset": "geonames_cities15000",
+        "source_feature_id": "geonameid:2925533",
+        "timezone_name": "Europe/Berlin"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          -0.12574,
+          51.50853
+        ],
+        "type": "Point"
+      },
+      "id": "NET-GB-LON",
+      "properties": {
+        "attribution": "GeoNames (CC BY 4.0, subset extract)",
+        "country_code": "GB",
+        "endpoint_ref_id": "NET-GB-LON",
+        "label": "London",
+        "licence_id": "CC-BY-4.0",
+        "region_type": "network_endpoint_reference",
+        "representative_uncertainty_meters": 25000.0,
+        "source_dataset": "geonames_cities15000",
+        "source_feature_id": "geonameid:2643743",
+        "timezone_name": "Europe/London"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          139.69171,
+          35.6895
+        ],
+        "type": "Point"
+      },
+      "id": "NET-JP-TYO",
+      "properties": {
+        "attribution": "GeoNames (CC BY 4.0, subset extract)",
+        "country_code": "JP",
+        "endpoint_ref_id": "NET-JP-TYO",
+        "label": "Tokyo",
+        "licence_id": "CC-BY-4.0",
+        "region_type": "network_endpoint_reference",
+        "representative_uncertainty_meters": 30000.0,
+        "source_dataset": "geonames_cities15000",
+        "source_feature_id": "geonameid:1850147",
+        "timezone_name": "Asia/Tokyo"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          4.88969,
+          52.37403
+        ],
+        "type": "Point"
+      },
+      "id": "NET-NL-AMS",
+      "properties": {
+        "attribution": "GeoNames (CC BY 4.0, subset extract)",
+        "country_code": "NL",
+        "endpoint_ref_id": "NET-NL-AMS",
+        "label": "Amsterdam",
+        "licence_id": "CC-BY-4.0",
+        "region_type": "network_endpoint_reference",
+        "representative_uncertainty_meters": 20000.0,
+        "source_dataset": "geonames_cities15000",
+        "source_feature_id": "geonameid:2759794",
+        "timezone_name": "Europe/Amsterdam"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          103.85007,
+          1.28967
+        ],
+        "type": "Point"
+      },
+      "id": "NET-SG-SIN",
+      "properties": {
+        "attribution": "GeoNames (CC BY 4.0, subset extract)",
+        "country_code": "SG",
+        "endpoint_ref_id": "NET-SG-SIN",
+        "label": "Singapore",
+        "licence_id": "CC-BY-4.0",
+        "region_type": "network_endpoint_reference",
+        "representative_uncertainty_meters": 25000.0,
+        "source_dataset": "geonames_cities15000",
+        "source_feature_id": "geonameid:1880252",
+        "timezone_name": "Asia/Singapore"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          -74.00597,
+          40.71427
+        ],
+        "type": "Point"
+      },
+      "id": "NET-US-NYC",
+      "properties": {
+        "attribution": "GeoNames (CC BY 4.0, subset extract)",
+        "country_code": "US",
+        "endpoint_ref_id": "NET-US-NYC",
+        "label": "New York City",
+        "licence_id": "CC-BY-4.0",
+        "region_type": "network_endpoint_reference",
+        "representative_uncertainty_meters": 30000.0,
+        "source_dataset": "geonames_cities15000",
+        "source_feature_id": "geonameid:5128581",
+        "timezone_name": "America/New_York"
+      },
+      "type": "Feature"
+    }
+  ],
+  "licence_id": "CC-BY-4.0",
+  "name": "phase05_international_network_endpoints",
+  "type": "FeatureCollection"
+}

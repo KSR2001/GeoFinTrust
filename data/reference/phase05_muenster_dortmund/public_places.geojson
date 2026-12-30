@@ -1,0 +1,883 @@
+{
+  "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+  "crs_note": "RFC 7946 WGS 84 (EPSG:4326), longitude-first [lon, lat]",
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          7.613128,
+          51.51702
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-W-492537654",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "airport",
+        "country_code": "DE",
+        "iata_code": "DTM",
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Flughafen Dortmund",
+        "place_id": "PLC-OSM-W-492537654",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "way/492537654"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.462933,
+          51.549356
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-12179350935",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "municipal_facility",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Bezirksverwaltung Eving",
+        "place_id": "PLC-OSM-N-12179350935",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/12179350935"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.439701,
+          51.475419
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-1640458215",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "municipal_facility",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Bezirksverwaltung Hombruch",
+        "place_id": "PLC-OSM-N-1640458215",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/1640458215"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.501085,
+          51.487857
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-287015297",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "municipal_facility",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Bezirksverwaltungsstelle",
+        "place_id": "PLC-OSM-N-287015297",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/287015297"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.465191,
+          51.51134
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-W-17424916",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "municipal_facility",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Rathaus",
+        "place_id": "PLC-OSM-W-17424916",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "way/17424916"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.466442,
+          51.511242
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-W-178050313",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "public_square",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Friedensplatz",
+        "place_id": "PLC-OSM-W-178050313",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "way/178050313"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.464561,
+          51.513
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-R-2185469",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "public_square",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Hansaplatz",
+        "place_id": "PLC-OSM-R-2185469",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "relation/2185469"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.46847,
+          51.515029
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-R-4244088",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "public_square",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Willy-Brandt-Platz",
+        "place_id": "PLC-OSM-R-4244088",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "relation/4244088"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.413327,
+          51.484975
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-1444302733",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Campus Süd",
+        "place_id": "PLC-OSM-N-1444302733",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/1444302733"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.459283,
+          51.517893
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-1458488633",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund Hbf",
+        "place_id": "PLC-OSM-N-1458488633",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/1458488633"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.457874,
+          51.49076
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-720777125",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund Signal-Iduna-Park",
+        "place_id": "PLC-OSM-N-720777125",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/720777125"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.43902,
+          51.509625
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-671651584",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund West",
+        "place_id": "PLC-OSM-N-671651584",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/671651584"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.552784,
+          51.490153
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-295157397",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Aplerbeck",
+        "place_id": "PLC-OSM-N-295157397",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/295157397"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.549654,
+          51.520676
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-675278558",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Brackel",
+        "place_id": "PLC-OSM-N-675278558",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/675278558"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.327559,
+          51.518879
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-25743078",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Bövinghausen",
+        "place_id": "PLC-OSM-N-25743078",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/25743078"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.528608,
+          51.567337
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-672373389",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Derne",
+        "place_id": "PLC-OSM-N-672373389",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/672373389"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.424295,
+          51.509274
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-3376700270",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Dorstfeld",
+        "place_id": "PLC-OSM-N-3376700270",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/3376700270"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.500226,
+          51.487762
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-3202809396",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Hörde",
+        "place_id": "PLC-OSM-N-3202809396",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/3202809396"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.585279,
+          51.557026
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-25723981",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Kurl",
+        "place_id": "PLC-OSM-N-25723981",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/25723981"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.374372,
+          51.51453
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-251192761",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Marten",
+        "place_id": "PLC-OSM-N-251192761",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/251192761"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.374453,
+          51.570312
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-676062559",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Mengede",
+        "place_id": "PLC-OSM-N-676062559",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/676062559"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.536432,
+          51.538311
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-671587747",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Dortmund-Scharnhorst",
+        "place_id": "PLC-OSM-N-671587747",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/671587747"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.456945,
+          51.506093
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-W-32488172",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "university",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Fachhochschule Dortmund",
+        "place_id": "PLC-OSM-W-32488172",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "way/32488172"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.42039,
+          51.494107
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-W-131417102",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "university",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Fachhochschule Dortmund - Standort Emil-Figge-Straße",
+        "place_id": "PLC-OSM-W-131417102",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "way/131417102"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.453834,
+          51.498697
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-W-1006344572",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "university",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Fachhochschule Dortmund - Standort Max-Ophüls-Platz",
+        "place_id": "PLC-OSM-W-1006344572",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "way/1006344572"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.411937,
+          51.488677
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-R-6188406",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "university",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Technische Universität Dortmund",
+        "place_id": "PLC-OSM-R-6188406",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "relation/6188406"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.412013,
+          51.491582
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-R-9129",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "university",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Dortmund",
+        "name": "Technische Universität Dortmund, Campus Nord",
+        "place_id": "PLC-OSM-R-9129",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "relation/9129"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.619292,
+          51.504816
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-2469225742",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Holzwickede",
+        "name": "Holzwickede",
+        "place_id": "PLC-OSM-N-2469225742",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/2469225742"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.539672,
+          51.588304
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-3007217223",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Lünen",
+        "name": "Preußen",
+        "place_id": "PLC-OSM-N-3007217223",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/3007217223"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.628179,
+          51.961587
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-W-103454007",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "municipal_facility",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Münster",
+        "name": "Historisches Rathaus",
+        "place_id": "PLC-OSM-W-103454007",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "way/103454007"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.638043,
+          51.95104
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-R-7326119",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "public_square",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Münster",
+        "name": "Hafenplatz",
+        "place_id": "PLC-OSM-R-7326119",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "relation/7326119"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.635792,
+          51.956406
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-3374898279",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Münster",
+        "name": "Münster (Westf) Hauptbahnhof",
+        "place_id": "PLC-OSM-N-3374898279",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/3374898279"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.63846,
+          51.98418
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-4070760390",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Münster",
+        "name": "Münster Zentrum Nord",
+        "place_id": "PLC-OSM-N-4070760390",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/4070760390"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.598956,
+          51.883989
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-3398516896",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Münster",
+        "name": "Münster-Amelsbüren",
+        "place_id": "PLC-OSM-N-3398516896",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/3398516896"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.654518,
+          51.904508
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-3890625600",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Münster",
+        "name": "Münster-Hiltrup",
+        "place_id": "PLC-OSM-N-3890625600",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/3890625600"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.579391,
+          51.92407
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-4062201480",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Münster",
+        "name": "Münster-Mecklenbeck",
+        "place_id": "PLC-OSM-N-4062201480",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/4062201480"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.610745,
+          51.958579
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-R-4745499",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "university",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Münster",
+        "name": "Universität Münster",
+        "place_id": "PLC-OSM-R-4745499",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "relation/4745499"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          7.487749,
+          51.907046
+        ],
+        "type": "Point"
+      },
+      "id": "PLC-OSM-N-4070760389",
+      "properties": {
+        "attribution": "© OpenStreetMap contributors (ODbL 1.0)",
+        "category": "railway_station",
+        "country_code": "DE",
+        "iata_code": null,
+        "licence_id": "ODbL-1.0",
+        "municipality": "Senden",
+        "name": "Bösensell",
+        "place_id": "PLC-OSM-N-4070760389",
+        "source_dataset": "openstreetmap_overpass_places",
+        "source_feature_id": "node/4070760389"
+      },
+      "type": "Feature"
+    }
+  ],
+  "licence_id": "ODbL-1.0",
+  "name": "phase05_muenster_dortmund_public_places",
+  "type": "FeatureCollection"
+}

@@ -63,13 +63,14 @@ Agent capability is independent of operating mode. An institution can deploy any
 ```text
 src/geofintrust/
   contracts/        ingest/          storage/        features/
-  simulation/       geo/             ledger_demo/    identity/
+  simulation/       geography/       ledger_demo/    identity/
   inference/        policies/        cases/          grc/
   integrations/     operator_cli/    agent_gateway/  mcp_adapter/
 research/
   datasets/         training/        evaluation/     model_cards/
-web/                deployment/      migrations/     tests/
-docs/               tools/           templates/      examples/
+data/reference/     web/             deployment/     migrations/
+tests/              docs/            tools/          templates/
+examples/
 ```
 
 Use stable contracts across modules. Keep a single authoritative implementation of feature transformations, evidence filtering and control evaluation. The CLI, UI, local orchestrator and MCP adapter call the same authorization layer.

@@ -5,7 +5,7 @@ Planning references from 29 December 2026. Verification remains pending. Re-chec
 ## Data, geospatial and research
 
 - [SimPy overview](https://simpy.readthedocs.io/en/stable/) for discrete-event time and agent processes.
-- [OpenStreetMap licence](https://www.openstreetmap.org/copyright) and [GeoNames downloads](https://www.geonames.org/export/) for attribution and extract terms. Review tile hosting separately.
+- [OpenStreetMap licence](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), [Overpass API](https://overpass-api.de/api/interpreter), [OpenGeodata.NRW DVG2](https://www.opengeodata.nrw.de/produkte/geobasis/vkg/dvg/dvg2/) ([dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0)), and [GeoNames downloads](https://www.geonames.org/export/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) — verified in Phase 05 (2026-12-30 UTC) for bounded Münster–Dortmund administrative boundaries, regional road graph, curated public places, and separate international network endpoints. Review tile hosting separately.
 - [PostGIS geography distance](https://postgis.net/docs/ST_Distance.html) and [MaxMind accuracy limits](https://support.maxmind.com/knowledge-base/articles/maxmind-geolocation-accuracy) for spatial operations and endpoint interpretation.
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) for data layers and styles.
 - [PaySim study](https://www.inderscience.com/info/inarticle.php?artid=93756) and [LANL events](https://csr.lanl.gov/data/cyber1/) for separate research comparisons.
