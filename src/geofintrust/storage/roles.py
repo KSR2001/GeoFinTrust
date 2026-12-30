@@ -76,6 +76,31 @@ def apply_role_grants(admin_engine: Engine) -> None:
         "GRANT USAGE ON SCHEMA research_truth, evidence TO gft_eval_role",
         "GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA research_truth TO gft_eval_role",
         "GRANT SELECT ON evidence.observable_events TO gft_eval_role",
+        # Phase 05 geography schema (shared public reference data; strictly read-only for app roles)
+        """
+        DO $$
+        BEGIN
+            IF EXISTS (
+                SELECT 1 FROM information_schema.schemata WHERE schema_name = 'geography'
+            ) THEN
+                REVOKE ALL ON SCHEMA geography FROM PUBLIC;
+                REVOKE ALL ON ALL TABLES IN SCHEMA geography FROM PUBLIC;
+                REVOKE ALL ON SCHEMA geography FROM gft_reader_role;
+                REVOKE ALL ON SCHEMA geography FROM gft_ingest_role;
+                REVOKE ALL ON SCHEMA geography FROM gft_eval_role;
+                REVOKE ALL ON SCHEMA geography FROM gft_config_role;
+
+                GRANT USAGE ON SCHEMA geography TO gft_reader_role;
+                GRANT SELECT ON ALL TABLES IN SCHEMA geography TO gft_reader_role;
+
+                GRANT USAGE ON SCHEMA geography TO gft_ingest_role;
+                GRANT SELECT ON ALL TABLES IN SCHEMA geography TO gft_ingest_role;
+
+                GRANT USAGE ON SCHEMA geography TO gft_eval_role;
+                GRANT SELECT ON ALL TABLES IN SCHEMA geography TO gft_eval_role;
+            END IF;
+        END $$;
+        """,
     )
     with admin_engine.begin() as conn:
         for stmt in statements:

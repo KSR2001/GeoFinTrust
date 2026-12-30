@@ -174,8 +174,10 @@ class TransferIntentEvent(ContractModel):
             raise ValueError("occurred_at cannot be later than received_at")
         if self.available_at < self.received_at:
             raise ValueError("available_at cannot precede received_at")
-        if self.expires_at <= self.occurred_at:
-            raise ValueError("expires_at must be later than occurred_at")
+        # Expiry closes the authorization window. A refusal or compensating
+        # reversal can be recorded later and must retain the original deadline.
+        if self.event_type not in ("transfer.refused", "transfer.reversed") and self.expires_at <= self.occurred_at:
+            raise ValueError("expires_at must be later than occurred_at for an active transfer")
         assert_no_secret_fields(self.model_dump())
         return self
 

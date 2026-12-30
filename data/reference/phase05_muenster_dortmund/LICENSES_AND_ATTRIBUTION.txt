@@ -1,0 +1,39 @@
+GeoFinTrust Phase 05 Geographical Reference Dataset — Licensing & Attribution Notice
+====================================================================================
+
+SEPARATION OF LICENCES:
+GeoFinTrust source code is licensed under Apache License 2.0 (see repository LICENSE).
+The geographical reference data files in this directory are NOT licensed under Apache-2.0;
+they are derived public geographical reference extracts subject to their respective
+upstream data licences listed below:
+
+1. Administrative Boundaries (admin_boundaries.geojson)
+   Source: Geobasis NRW / Bezirksregierung Köln — Digitale Verwaltungsgrenzen (DVG2)
+   Official URL: https://www.opengeodata.nrw.de/produkte/geobasis/vkg/dvg/dvg2/
+   Licence: Datenlizenz Deutschland - Zero - Version 2.0 (dl-de/zero-2-0)
+   Licence URL: https://www.govdata.de/dl-de/zero-2-0
+   Attribution: Geobasis NRW (dl-de/zero-2-0)
+   Redistribution: Unrestricted commercial and non-commercial use and redistribution.
+
+2. Regional Road Graph & Public Places (road_graph.json.gz, public_places.geojson)
+   Source: OpenStreetMap contributors via Overpass API bounded corridor query
+   Official URL: https://overpass-api.de/api/interpreter
+   Licence: Open Database License (ODbL) 1.0
+   Licence URL: https://opendatacommons.org/licenses/odbl/1-0/
+   Copyright Page: https://www.openstreetmap.org/copyright
+   Attribution: © OpenStreetMap contributors (ODbL 1.0)
+   Redistribution: Attribution mandatory on maps and derived works; share-alike (ODbL 1.0)
+   applies to publicly redistributed derived databases built from OpenStreetMap data.
+
+3. International Network Endpoint Reference Points (network_endpoints.geojson)
+   Source: GeoNames — cities15000.zip curated subset (7 international network hubs)
+   Official URL: https://download.geonames.org/export/dump/cities15000.zip
+   Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   Licence URL: https://creativecommons.org/licenses/by/4.0/
+   Attribution: GeoNames (CC BY 4.0, subset extract)
+   Modifications: Filtered to 7 international network reference hubs with WGS 84
+   coordinates and explicit network-region uncertainty radii.
+
+PRIVACY AND SYNTHETIC BOUNDARY:
+These datasets contain public geographical reference information only. Individual
+residential addresses, customer records and financial events are strictly excluded.
