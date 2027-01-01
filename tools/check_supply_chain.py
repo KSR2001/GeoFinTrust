@@ -754,6 +754,9 @@ def cmd_selftest():
     ok_policy["tracks"]["development"]["status"] = "approved_empty_baseline"
     ok_policy["tracks"]["development"]["direct_dependencies"] = []
     ok_policy["tracks"]["development"]["approved_packages"] = {}
+    ok_policy["tracks"]["research_cpu"]["status"] = "approved_empty_baseline"
+    ok_policy["tracks"]["research_cpu"]["direct_dependencies"] = []
+    ok_policy["tracks"]["research_cpu"]["approved_packages"] = {}
     ok_policy["tracks"]["images"]["status"] = "approved_locked"
     ok_policy["tracks"]["images"]["approved_images"] = {"docker.io/postgis/postgis": good_img_digest}
     ok_pyproj = copy.deepcopy(pyproject_data)
@@ -767,6 +770,7 @@ def cmd_selftest():
     ok_locks = copy.deepcopy(lock_texts)
     ok_locks["runtime"] = f"synthetic-demo==1.0.0 --hash=sha256:{good_hash}\n"
     ok_locks["development"] = ""
+    ok_locks["research_cpu"] = ""
     ok_locks["images"] = json.dumps({
         "schema_version": "1.0", "track": "images", "require_digest_pin": True,
         "images": [{"reference": f"docker.io/postgis/postgis@{good_img_digest}"}],

@@ -213,10 +213,15 @@ def test_reject_missing_active_direct_dependency_groups_while_preserving_deferre
     with pytest.raises(ValueError, match="Missing required direct pyproject dependencies"):
         sc.validate_all_locks(policy, dropped_fastapi, lock_texts, dockerignore_text)
 
-    # Deferred research tracks stay empty & valid even if omitted or empty list
+    # Active locked research-cpu group cannot be omitted
+    no_research_cpu = copy.deepcopy(pyproject_data)
+    del no_research_cpu["project"]["optional-dependencies"]["research-cpu"]
+    with pytest.raises(ValueError, match="Missing required active optional-dependencies group"):
+        sc.validate_all_locks(policy, no_research_cpu, lock_texts, dockerignore_text)
+
+    # Deferred accelerator research track stays empty & valid even if omitted
     omitted_deferred = copy.deepcopy(pyproject_data)
-    del omitted_deferred["project"]["optional-dependencies"]["research-cpu"]
     del omitted_deferred["project"]["optional-dependencies"]["research-accel"]
     res = sc.validate_all_locks(policy, omitted_deferred, lock_texts, dockerignore_text)
-    assert res["python"]["research_cpu"] == []
+    assert len(res["python"]["research_cpu"]) > 0
     assert res["python"]["research_accel"] == []
