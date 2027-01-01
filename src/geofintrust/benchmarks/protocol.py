@@ -15,7 +15,7 @@ from pydantic import BeforeValidator, Field, model_validator
 
 from geofintrust.contracts.common import ContractModel, assert_no_secret_fields
 
-BENCHMARK_PROTOCOL_VERSION = "bench-1.0"
+BENCHMARK_PROTOCOL_VERSION = "bench-1.1"
 BENCHMARK_GENERATOR_REVISION = "12"
 
 Sha256Hex = Annotated[str, Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")]
@@ -40,9 +40,9 @@ def _to_tuple(value: Any) -> Any:
 class BenchmarkProtocolConfig(ContractModel):
     """Frozen Phase 12 benchmark protocol with predefined budgets and uncertainty settings."""
 
-    contract_version: Literal["bench-1.0"] = BENCHMARK_PROTOCOL_VERSION
+    contract_version: Literal["bench-1.1"] = BENCHMARK_PROTOCOL_VERSION
     protocol_id: str = Field(
-        default="GFT-BENCH-P12-V1",
+        default="GFT-BENCH-P12-V1.1",
         min_length=3,
         max_length=64,
         pattern=r"^[A-Z0-9][A-Z0-9._-]*$",
@@ -103,7 +103,7 @@ class BinaryBenchmarkMetrics(ContractModel):
     positive_events: int = Field(ge=0)
     negative_events: int = Field(ge=0)
     coverage: float = Field(ge=0.0, le=1.0)
-    threshold: float = Field(ge=0.0, le=1.0)
+    threshold: float = Field(ge=0.0, le=1.000001)
     confusion: ConfusionCounts
     precision: float = Field(ge=0.0, le=1.0)
     recall: float = Field(ge=0.0, le=1.0)
@@ -115,6 +115,11 @@ class BinaryBenchmarkMetrics(ContractModel):
     precision_ci: BootstrapInterval | None = None
     recall_ci: BootstrapInterval | None = None
     pr_auc_ci: BootstrapInterval | None = None
+
+    @property
+    def has_class_support(self) -> bool:
+        """Ranking comparisons require evidence of both outcomes."""
+        return self.positive_events > 0 and self.negative_events > 0
 
 
 class PerIncidentFamilyMetric(ContractModel):
@@ -152,7 +157,7 @@ class HyperparameterTrialRecord(ContractModel):
     validation_pr_auc: float = Field(ge=0.0, le=1.0)
     validation_f1_at_budget: float = Field(ge=0.0, le=1.0)
     validation_alerts_per_1000_benign: float = Field(ge=0.0)
-    selected_threshold: float = Field(ge=0.0, le=1.0)
+    selected_threshold: float = Field(ge=0.0, le=1.000001)
     is_selected: bool
 
 
@@ -165,13 +170,15 @@ class BaselineEvaluationSummary(ContractModel):
     model_family: ModelFamilyKind
     score_semantics: ScoreSemantics
     selected_params_summary: str = Field(min_length=3, max_length=256)
-    selected_threshold: float = Field(ge=0.0, le=1.0)
+    selected_threshold: float = Field(ge=0.0, le=1.000001)
     artifact_sha256: Sha256Hex
     trials: Annotated[tuple[HyperparameterTrialRecord, ...], BeforeValidator(_to_tuple)]
     validation_metrics: BinaryBenchmarkMetrics
     calibration_metrics: BinaryBenchmarkMetrics
     test_metrics: BinaryBenchmarkMetrics
-    customer_disjoint_metrics: BinaryBenchmarkMetrics
+    customer_disjoint_metrics: BinaryBenchmarkMetrics | None
+    unseen_region_metrics: BinaryBenchmarkMetrics | None = None
+    new_seed_metrics: BinaryBenchmarkMetrics | None = None
     unseen_scenario_metrics: BinaryBenchmarkMetrics
     non_train_eval_metrics: BinaryBenchmarkMetrics
     per_incident_family: Annotated[tuple[PerIncidentFamilyMetric, ...], BeforeValidator(_to_tuple)]
@@ -211,7 +218,7 @@ class ModelEvaluationRegisterEntry(ContractModel):
 class ModelEvaluationRegister(ContractModel):
     """Reconciled register enforcing unique model IDs and complete fields (Acceptance Test T25)."""
 
-    contract_version: Literal["bench-1.0"] = BENCHMARK_PROTOCOL_VERSION
+    contract_version: Literal["bench-1.1"] = BENCHMARK_PROTOCOL_VERSION
     protocol_id: str = Field(min_length=3, max_length=64)
     dataset_id: str = Field(min_length=3, max_length=64)
     entries: Annotated[tuple[ModelEvaluationRegisterEntry, ...], BeforeValidator(_to_tuple)] = Field(

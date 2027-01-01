@@ -154,6 +154,58 @@ def _evidence_quality_for_case(case: CaseResponse) -> tuple[Literal["high", "med
     return "low", 1
 
 
+def _display_amount(minor: int, currency: str) -> str:
+    """Format the contract's integer amounts without converting to floating point."""
+    if currency == "JPY":
+        return f"{minor} {currency}"
+    units, cents = divmod(minor, 100)
+    return f"{units}.{cents:02d} {currency}"
+
+
+def _transfer_summary(event: TransferIntentEvent) -> str:
+    """Format the selected transfer using its own evidence, retaining the case v1 contract."""
+    amount = _display_amount(event.amount_minor, event.currency)
+    return (
+        f"{event.event_type} (intent={event.intent_ref} v{event.intent_version}, "
+        f"{amount} to {event.beneficiary_ref} via {event.channel}, "
+        f"new_beneficiary={event.new_beneficiary})"
+    )
+
+
+def queue_item_for_case(case: CaseResponse) -> DashboardCaseQueueItem:
+    """Summarize only evidence visible at this authorized case cutoff."""
+    severity, sev_rank = _severity_for_case(case)
+    ev_quality, qual_rank = _evidence_quality_for_case(case)
+    latest_at = max((e.occurred_at for e in case.timeline), default=None)
+    unverified = sum(1 for c in case.control_assessments if c.outcome != "PASS")
+    net_eps = ", ".join(case.observations_summary.network_endpoints) or "no network endpoint"
+    label = (
+        f"{case.case_id} · {case.transfer_summary.status} · {net_eps}"
+        if len(f"{case.case_id} · {case.transfer_summary.status} · {net_eps}") <= 160
+        else f"{case.case_id} · {case.transfer_summary.status}"
+    )
+    return DashboardCaseQueueItem(
+        case_id=case.case_id,
+        trace_id=case.trace_id,
+        as_of=case.as_of,
+        latest_event_at=latest_at,
+        severity=severity,
+        severity_rank=sev_rank,
+        evidence_quality=ev_quality,
+        evidence_quality_rank=qual_rank,
+        completeness_summary=case.completeness_summary,
+        transfer_status=case.transfer_summary.status,
+        transfer_amount_minor=case.transfer_summary.amount_minor,
+        transfer_currency=case.transfer_summary.currency,
+        unresolved_gap_count=len(case.missing_evidence),
+        unverified_control_count=unverified,
+        has_vpn_signal=case.observations_summary.proxy_signal in ("confirmed", "possible"),
+        has_physical_observation=case.physical_location_status == "observed",
+        visible_event_count=len(case.timeline),
+        summary_label=label,
+    )
+
+
 class DashboardService:
     """Read-only Phase 10 investigation dashboard, T05 replay, and minimal export service."""
 
@@ -279,38 +331,7 @@ class DashboardService:
                 policy_revision=policy_revision,
                 workload_id=self._workload_id,
             )
-            severity, sev_rank = _severity_for_case(case)
-            ev_quality, qual_rank = _evidence_quality_for_case(case)
-            latest_at = max((e.occurred_at for e in case.timeline), default=None)
-            unverified = sum(1 for c in case.control_assessments if c.outcome != "PASS")
-            net_eps = ", ".join(case.observations_summary.network_endpoints) or "no network endpoint"
-            label = (
-                f"{case.case_id} · {case.transfer_summary.status} · {net_eps}"
-                if len(f"{case.case_id} · {case.transfer_summary.status} · {net_eps}") <= 160
-                else f"{case.case_id} · {case.transfer_summary.status}"
-            )
-            items.append(
-                DashboardCaseQueueItem(
-                    case_id=case.case_id,
-                    trace_id=case.trace_id,
-                    as_of=case.as_of,
-                    latest_event_at=latest_at,
-                    severity=severity,
-                    severity_rank=sev_rank,
-                    evidence_quality=ev_quality,
-                    evidence_quality_rank=qual_rank,
-                    completeness_summary=case.completeness_summary,
-                    transfer_status=case.transfer_summary.status,
-                    transfer_amount_minor=case.transfer_summary.amount_minor,
-                    transfer_currency=case.transfer_summary.currency,
-                    unresolved_gap_count=len(case.missing_evidence),
-                    unverified_control_count=unverified,
-                    has_vpn_signal=case.observations_summary.proxy_signal in ("confirmed", "possible"),
-                    has_physical_observation=case.physical_location_status == "observed",
-                    visible_event_count=len(case.timeline),
-                    summary_label=label,
-                )
-            )
+            items.append(queue_item_for_case(case))
 
         if sort_by == "severity":
             items.sort(key=lambda i: (-i.severity_rank, i.case_id))
@@ -407,7 +428,7 @@ class DashboardService:
                     intent_ref=entry.intent_ref,
                     observed_device_ref=getattr(rec, "observed_device_ref", None) if rec else None,
                     payload_sha256=entry.payload_sha256,
-                    summary=entry.summary,
+                    summary=_transfer_summary(rec) if isinstance(rec, TransferIntentEvent) else entry.summary,
                     is_transfer_event=is_transfer,
                     is_late_arriving_receipt=is_late_receipt,
                     arrived_after_baseline_cutoff=arrived_after_base,

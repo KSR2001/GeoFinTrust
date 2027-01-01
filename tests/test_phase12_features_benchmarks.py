@@ -323,6 +323,14 @@ def test_phase12_benchmark_deterministic_with_denominators_cis_and_t25_register(
     assert run_a.offline_online_parity_verified is True
     assert run_a.t06_future_invariance_verified is True
     assert run_a.total_events_featurized == len(compact_release.observable_events)
+    reserved = set(compact_release.private_manifest.customer_holdout_subjects)
+    reserved.update(compact_release.private_manifest.scenario_holdout_subjects)
+    assert run_a.train_event_count == sum(
+        part == "train" and f"{ev.tenant_id}:{ev.subject_ref}" not in reserved
+        for ev, (_, _, _, part) in zip(
+            compact_release.observable_events, compact_release.event_partition_assignments, strict=True
+        )
+    )
     assert run_a.train_event_count > 0
 
     model_ids = [b.model_id for b in run_a.baselines]
@@ -389,6 +397,49 @@ def test_phase12_benchmark_deterministic_with_denominators_cis_and_t25_register(
         )
 
 
+def test_population_transfer_is_evaluation_only(compact_release, geo_service) -> None:
+    proto = BenchmarkProtocolConfig(bootstrap_replicates=20)
+    cfg = DatasetReleaseConfig.from_preset("compact_ci")
+    other = build_dataset_release(
+        geo_service,
+        cfg.model_copy(update={
+            "dataset_id": "GFT-TRANSFER",
+            "base_tenant_id": "SIM-TRANSFER",
+            "seed_offset": 100,
+        }),
+    )
+    for field in ("private_manifest", "event_labels", "incident_labels", "observable_events"):
+        mixed = compact_release.model_copy(update={field: getattr(other, field)})
+        with pytest.raises(ValueError, match="Evaluation inputs"):
+            run_phase12_benchmark(mixed, proto)
+    swapped = other.model_copy(update={"private_manifest": compact_release.private_manifest})
+    with pytest.raises(ValueError, match="Evaluation inputs"):
+        run_phase12_benchmark(compact_release, proto, new_population=swapped)
+    primary = run_phase12_benchmark(compact_release, proto)
+    transfer = run_phase12_benchmark(compact_release, proto, new_population=other)
+    assert transfer.transfer_dataset_id == other.manifest.dataset_id
+    assert transfer.total_events_featurized == len(compact_release.observable_events)
+    assert transfer.new_seed_event_count == other.manifest.chronological_splits.partition_event_counts["test"]
+    assert transfer.train_event_count == primary.train_event_count
+    for fitted, scored in zip(primary.baselines, transfer.baselines, strict=True):
+        assert scored.artifact_sha256 == fitted.artifact_sha256
+        assert scored.selected_threshold == fitted.selected_threshold
+        assert scored.test_metrics == fitted.test_metrics
+        assert scored.non_train_eval_metrics == fitted.non_train_eval_metrics
+        assert scored.new_seed_metrics.total_events == transfer.new_seed_event_count
+
+    with pytest.raises(ValueError, match="independent population"):
+        run_phase12_benchmark(compact_release, proto, new_population=compact_release)
+    region = run_phase12_benchmark(compact_release, proto, by_region=True)
+    train, reserved = compact_release.subject_holdout_indices(by_region=True)
+    assert region.train_event_count == len(train)
+    assert region.unseen_region_event_count == len(reserved)
+    assert region.customer_disjoint_event_count == 0
+    for fit in region.baselines:
+        assert fit.customer_disjoint_metrics is None
+        assert fit.unseen_region_metrics.total_events == len(reserved)
+
+
 # ---------------------------------------------------------------------------
 # 4. Truth isolation & static AST import guards
 # ---------------------------------------------------------------------------
@@ -441,3 +492,75 @@ def test_phase12_boundary_rejection_and_static_ast_guards(compact_release) -> No
                 assert not node.module.startswith(forbidden_prefixes), (
                     f"Forbidden import {node.module} in {path.relative_to(ROOT)}"
                 )
+
+
+def test_tied_precision_recall_and_validation_budget() -> None:
+    from geofintrust.benchmarks.baselines import (
+        compute_pr_auc,
+        evaluate_threshold,
+        select_validation_threshold,
+    )
+
+    assert compute_pr_auc([0.5] * 4, [1, 0, 1, 0]) == 0.5
+    for labels in ([0, 1], [0, 0]):
+        thr, _, rate = select_validation_threshold(
+            [1.0, 1.0], labels, max_alerts_per_1000_benign=50.0
+        )
+        assert thr > 1.0
+        assert rate == 0.0
+    scores = [0.51234541] + [0.51234540] * 20
+    labels = [1] + [0] * 20
+    thr, f1, rate = select_validation_threshold(scores, labels, max_alerts_per_1000_benign=50.0)
+    assert (f1, rate) == (1.0, 50.0)
+    assert evaluate_threshold(scores, labels, thr)[0:2] == (1, 0)
+
+
+def test_conflicting_replay_is_rejected_by_all_feature_entry_points() -> None:
+    earlier, _ = _make_sample_events()
+    event, target = earlier[0], earlier[-1]
+    conflict = type(event).model_validate({**event.model_dump(), "mfa_fresh": False})
+    extractor = PointInTimeFeatureExtractor()
+
+    def direct(rows):
+        return extractor.extract_for_event(target, rows, tenant_id=target.tenant_id)
+
+    assert direct([event, event, target]) == direct([event])
+    delayed = conflict.model_copy(update={"available_at": target.available_at + timedelta(hours=1)})
+    assert direct([event, delayed]) == direct([event])
+    for first, second in ((event, conflict), (conflict, event)):
+        replay = OnlineFeatureReplayState(tenant_id=event.tenant_id)
+        original = replay.ingest_and_extract(first)
+        with pytest.raises(ValueError, match="Conflicting event replay"):
+            direct([first, second])
+        with pytest.raises(ValueError, match="Conflicting event replay"):
+            extractor.extract_for_event(first, [second], tenant_id=first.tenant_id)
+        with pytest.raises(ValueError, match="Conflicting event replay"):
+            extractor.extract_offline_batch([first, second, target], tenant_id=first.tenant_id)
+        with pytest.raises(ValueError, match="Conflicting event replay"):
+            replay.ingest_and_extract(second)
+        assert replay.ingest_and_extract(first) == original
+
+
+def test_replayed_event_key_cannot_change_subject_within_a_tenant() -> None:
+    earlier, _ = _make_sample_events()
+    event = earlier[0]
+    other = event.model_copy(update={"subject_ref": "SUBJECT-ALT-TEST"})
+    replay = OnlineFeatureReplayState(tenant_id=event.tenant_id)
+    replay.ingest_and_extract(event)
+    with pytest.raises(ValueError, match="Conflicting event replay"):
+        replay.ingest_and_extract(other)
+    with pytest.raises(ValueError, match="Conflicting event replay"):
+        PointInTimeFeatureExtractor().extract_for_event(event, [other], tenant_id=event.tenant_id)
+
+
+def test_online_history_replays_are_idempotent_and_capacity_is_explicit() -> None:
+    earlier, _ = _make_sample_events()
+    extractor = PointInTimeFeatureExtractor()
+    replay = OnlineFeatureReplayState(tenant_id="SIM-BANK-01", max_events_per_subject=1)
+    first, second = earlier[:2]
+    first_vector = replay.ingest_and_extract(first)
+    assert replay.ingest_and_extract(first) == first_vector
+    assert extractor.extract_offline_batch([first, first], tenant_id=first.tenant_id) == (first_vector,)
+    with pytest.raises(ValueError, match="capacity"):
+        replay.ingest_and_extract(second)
+    assert replay.ingest_and_extract(first) == first_vector

@@ -26,7 +26,7 @@ from geofintrust.dashboard.models import (
     DashboardSnapshotState,
     MinimalCaseExport,
 )
-from geofintrust.dashboard.service import DashboardService
+from geofintrust.dashboard.service import DashboardService, queue_item_for_case
 from geofintrust.geography.repository import (
     DatasetVersionNotFoundError,
     NoActiveDatasetError,
@@ -62,7 +62,8 @@ _DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
       <p class="gft-subtitle">Two-cutoff replay (T05) · Deterministic rules (DEMO-PAY@1) · Coarse role-filtered local geography</p>
     </div>
     <div class="gft-badges">
-      <span class="gft-badge gft-badge-offline" id="gft-offline-status">Offline Local Assets Only · 0 External Tiles</span>
+      <span class="gft-badge gft-badge-offline" id="gft-offline-status">Local assets only · 0 external tiles</span>
+      <span class="gft-badge gft-badge-policy" id="gft-policy-status" role="status" hidden></span>
       <span class="gft-badge gft-badge-synthetic">Synthetic Data Only</span>
       <span class="gft-badge gft-badge-readonly" id="gft-mode-badge">Read-Only · Actions: none</span>
     </div>
@@ -83,7 +84,7 @@ _DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
       <div class="gft-case-list" id="gft-case-list" role="list" aria-label="Synthetic investigation cases"></div>
 
       <h3>User Permissions &amp; Session</h3>
-      <div class="gft-status-box" id="gft-permissions-box">Loading verified reader scope…</div>
+      <div class="gft-status-box" id="gft-permissions-box" role="status">Checking reader access…</div>
       <button type="button" class="gft-btn gft-btn-danger" id="btn-logout-clear">
         Log Out &amp; Clear View State
       </button>
@@ -240,18 +241,36 @@ def render_standalone_dashboard_html(
     minimal_export: MinimalCaseExport | None = None,
 ) -> str:
     """Render a self-contained single-file offline HTML demonstration (zero external assets)."""
+    if minimal_export is not None and not any(
+        minimal_export.tenant_id == step.tenant_id
+        and minimal_export.case_id == step.case_id
+        and minimal_export.trace_id == step.trace_id
+        and minimal_export.as_of == step.as_of
+        and minimal_export.exported_by_principal == step.permissions.principal_id
+        and minimal_export.evidence_ids == tuple(item.evidence_id for item in step.timeline_items)
+        for step in replay_bundle.slider_steps
+    ):
+        raise ValueError("Export must match an authorized replay step")
     css_text = (DASHBOARD_ASSETS_DIR / "dashboard.css").read_text(encoding="utf-8")
     js_text = (DASHBOARD_ASSETS_DIR / "dashboard.js").read_text(encoding="utf-8")
+    # A queue fetched at the end of the demo cannot describe an earlier case state.
+    # Derive the active row from the same authorized snapshot as the inspector.
+    queue = [
+        item
+        for item in case_queue
+        if item.case_id != replay_bundle.case_id and item.as_of <= replay_bundle.snapshot_2.as_of
+    ]
+    queue.extend(queue_item_for_case(step.case) for step in replay_bundle.slider_steps)
     payload = {
         "mode": "embedded_offline",
         "base_map": base_map,
-        "case_queue": [item.model_dump(mode="json") for item in case_queue],
+        "case_queue": [item.model_dump(mode="json") for item in queue],
         "replay_bundle": replay_bundle.model_dump(mode="json"),
         "minimal_export": (
             minimal_export.model_dump(mode="json") if minimal_export is not None else None
         ),
     }
-    safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    safe_json = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
     return _DASHBOARD_HTML_TEMPLATE.format(
         style_tag=f"<style>\n{css_text}\n</style>",
         embedded_payload_tag=(

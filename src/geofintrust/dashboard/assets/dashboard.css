@@ -90,6 +90,11 @@ html, body {
   color: #86efac;
 }
 
+.gft-badge-policy[hidden] {
+  display: none;
+}
+
+.gft-badge-policy,
 .gft-badge-synthetic {
   border-color: var(--warn);
   color: #fde68a;
@@ -203,6 +208,22 @@ html, body {
   outline-offset: 1px;
 }
 
+.gft-case-list .gft-btn {
+  display: block;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.gft-case-list div.gft-btn {
+  cursor: default;
+}
+
+.gft-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.gft-btn[aria-current="true"],
 .gft-btn[aria-pressed="true"],
 .gft-btn[aria-selected="true"] {
   background: rgba(56, 189, 248, 0.18);
@@ -340,6 +361,7 @@ html, body {
 }
 
 .gft-status-box {
+  overflow-wrap: anywhere;
   border-radius: 6px;
   padding: 8px 9px;
   font-size: 12px;

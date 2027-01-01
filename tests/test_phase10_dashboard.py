@@ -365,6 +365,15 @@ def test_t05_two_cutoff_replay_gf017_reproducible_states_timeline_and_source_tim
     assert [t.evidence_id for t in s2.timeline_items] == [
         "EV-101", "EV-102", "EV-103", "EV-104", "EV-105", "EV-106"
     ]
+    for snap in (s1, s2):
+        transfer = snap.case.transfer_summary
+        assert (transfer.amount_minor, transfer.currency) == (125_000, "EUR")
+        transfers = [item for item in snap.timeline_items if item.is_transfer_event]
+        assert transfers
+        for item in transfers:
+            assert "1250.00 EUR" in item.summary
+            assert "125000 EUR" not in item.summary
+
     assert s1.synthetic_banner == SYNTHETIC_DATA_BANNER
     assert all(not src.uses_ml_or_llm for src in s1.inference_sources)
 
@@ -527,6 +536,73 @@ def test_phase10_physical_observations_coarsening_and_phase09_travel_case(
 # 4. Offline HTTP dashboard routes, CSP, auth boundaries & standalone HTML
 # ---------------------------------------------------------------------------
 
+def test_phase10_exact_replay_and_reader_cutoffs() -> None:
+    """Exercise the shipped queue and response guards with sub-millisecond evidence."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is needed for the dashboard asset regression")
+    script = next((ROOT / "src").glob("*/dashboard/assets/dashboard.js"))
+    # Instrument the closure in memory. Do not start the browser or expose state in the app.
+    probe = r"""
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const code = require("node:fs").readFileSync(process.argv[1], "utf8");
+const hooks = {};
+const listeners = {};
+const doc = {
+  readyState: "loading",
+  addEventListener(name, callback) { listeners[name] = callback; },
+};
+const source = code.replace("  function bootstrap() {",
+  "  Object.assign(hooks, {cutoffKey, matchesCutoff, renderCaseQueue, state}); function bootstrap() {");
+vm.runInNewContext(source, {document: doc, hooks});
+const {cutoffKey, matchesCutoff, renderCaseQueue, state} = hooks;
+const early = {case_id:"SYN-A", trace_id:"TRACE-A", as_of:"2026-11-03T08:07:00.123001Z", severity:"high"};
+const late = {...early, as_of:"2026-11-03T08:07:00.123002Z", severity:"low"};
+assert(matchesCutoff({...early, as_of:"2026-11-03T08:07:00.123001+00:00"}, early));
+assert(!matchesCutoff(late, early));
+assert(!matchesCutoff({...early, trace_id:"TRACE-B"}, early));
+assert(!matchesCutoff({...early, case_id:"SYN-B"}, early));
+assert.equal(cutoffKey("2026-11-03T08:07:00Z"), cutoffKey("2026-11-03T08:07:00.000000Z"));
+assert.equal(cutoffKey("2026-11-03T08:07:00.1234567Z"), null);
+assert.equal(cutoffKey("2026-02-31T08:07:00Z"), null);
+function element() {
+  return {
+    children: [],
+    setAttribute() {},
+    appendChild(child) { this.children.push(child); },
+    removeChild() { this.children.shift(); },
+    get firstChild() { return this.children[0]; },
+  };
+}
+const list = element();
+const status = {hidden: true};
+const assets = {textContent: "Local assets only"};
+doc.createElement = element;
+doc.getElementById = id => ({
+  "gft-case-list": list,
+  "gft-policy-status": status,
+  "gft-offline-status": assets,
+})[id];
+assert(status.hidden);
+listeners.securitypolicyviolation({effectiveDirective: "style-src-elem", blockedURI: "inline"});
+assert(!status.hidden);
+assert.match(status.textContent, /Inline style blocked.*style-src-elem.*1$/);
+listeners.securitypolicyviolation({effectiveDirective: "connect-src", blockedURI: "synthetic"});
+assert.match(status.textContent, /Resource blocked.*connect-src.*2$/);
+assert.equal(assets.textContent, "Local assets only");
+state.caseQueue = [early, late, {...late, case_id:"SYN-B"}];
+state.replayBundle = {slider_steps:[early,late]};
+for (const index of [0,1,0]) {
+  state.stepIndex = index;
+  renderCaseQueue();
+  assert.equal(list.children.length, index + 1);
+  assert.equal(list.children[0].children[0].children[0].textContent, "SYN-A · " + (index ? "LOW" : "HIGH"));
+}
+"""
+    subprocess.run([node, "-e", probe, str(script)], check=True, timeout=10)
+
+
 def test_phase10_http_dashboard_csp_auth_boundaries_and_standalone_offline_html(
     pg_dashboard_env: dict,
 ) -> None:
@@ -580,6 +656,8 @@ def test_phase10_http_dashboard_csp_auth_boundaries_and_standalone_offline_html(
         assert page.headers.get("x-content-type-options") == "nosniff"
         assert page.headers.get("referrer-policy") == "no-referrer"
         assert "style=" not in page.text.lower()
+        assert 'id="gft-policy-status" role="status" hidden' in page.text
+        assert "<style" not in page.text.lower()
         assert "http://" not in page.text and "https://" not in page.text
         assert "SYNTHETIC DEMONSTRATION DATA ONLY" in page.text
 
@@ -624,6 +702,29 @@ def test_phase10_http_dashboard_csp_auth_boundaries_and_standalone_offline_html(
         )
 
         # 4. Authenticated T05 replay & minimal export over HTTP with Cache-Control: no-store
+        queue_resp = requests.get(
+            f"{base_url}/v1/dashboard/cases",
+            headers={CONTEXT_HEADER: reader_token},
+            timeout=10,
+        )
+        assert queue_resp.status_code == 200
+        assert queue_resp.headers["cache-control"] == "no-store"
+        rows = queue_resp.json()["cases"]
+        assert {row["case_id"] for row in rows} == {"GF-017", "GF-018"}
+        for row in rows:
+            snap_resp = requests.get(
+                f"{base_url}/v1/dashboard/cases/{row['case_id']}/snapshot",
+                params={"as_of": row["as_of"]},
+                headers={CONTEXT_HEADER: reader_token},
+                timeout=10,
+            )
+            assert snap_resp.status_code == 200
+            assert snap_resp.headers["cache-control"] == "no-store"
+            snap_json = snap_resp.json()
+            assert snap_json["case_id"] == row["case_id"]
+            assert snap_json["as_of"] == row["as_of"]
+            assert len(snap_json["timeline_items"]) == row["visible_event_count"]
+
         replay_resp = requests.get(
             f"{base_url}/v1/dashboard/cases/GF-017/replay",
             params={
@@ -675,7 +776,30 @@ def test_phase10_http_dashboard_csp_auth_boundaries_and_standalone_offline_html(
         case_queue=queue,
         minimal_export=minimal_exp,
     )
+    with pytest.raises(ValueError, match="authorized replay step"):
+        render_standalone_dashboard_html(
+            base_map={}, replay_bundle=bundle,
+            minimal_export=minimal_exp.model_copy(update={"case_id": "GF-018"}),
+        )
+    with pytest.raises(ValueError, match="strictly ordered"):
+        type(bundle).model_validate({
+            **bundle.model_dump(),
+            "slider_steps": (bundle.slider_steps[0], *bundle.slider_steps),
+        })
     assert "gft-embedded-dashboard" in standalone_html
+    embedded = re.search(r'<script id="gft-embedded-dashboard" type="application/json">(.*?)</script>',
+                         standalone_html, re.DOTALL)
+    assert embedded is not None
+    rows = json.loads(embedded[1])["case_queue"]
+    assert len(rows) == len(bundle.slider_steps)
+    for row, step in zip(rows, bundle.slider_steps, strict=True):
+        assert row["case_id"] == step.case_id
+        assert row["trace_id"] == step.trace_id
+        assert _parse_utc(row["as_of"]) == step.as_of
+        assert row["visible_event_count"] == len(step.timeline_items)
+        assert row["transfer_status"] == step.case.transfer_summary.status
+        assert row["unresolved_gap_count"] == len(step.case.missing_evidence)
+
     assert "EV-105" in standalone_html
     assert "clearViewStateOnLogout" in standalone_html
     assert "SYNTHETIC DEMONSTRATION DATA ONLY" in standalone_html

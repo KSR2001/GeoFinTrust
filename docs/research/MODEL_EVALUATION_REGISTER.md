@@ -1,195 +1,176 @@
 # Model evaluation register
 
-This register tracks every GeoFinTrust baseline and model variant from implementation start through final reconciliation under the [report protocol](REPORT_PROTOCOL.md) and [evaluation protocol](EVALUATION.md). All measurements below are strictly **synthetic** (zero real customer data, zero empirical institutional detection claims), generated deterministically on `cpu-only` execution over the Phase 11 synthetic release `GFT-SYNTH-P11-DEV-100C-30D` (`100` customers × `30` days, `12,338` observable events; [Data Card](DATA_CARD_PHASE11.md)).
+**Synthetic review · 2026-12-31 UTC.** The corrections to split membership, alert selection, average precision and sequence training invalidate the original comparison. Historical trial settings, subgroup counts and negative results remain in the [baseline report](../delivery/PHASE_12_REPORT.md) and [sequence report](../delivery/PHASE_13_REPORT.md). Each implementation has one record below. Reviewer roles are assigned to research and independent model review. As of 2027-01-01 UTC the owner has accepted the synthetic research decisions. All five candidates retain their research-only disposition.
 
-## Protocol and frozen statistical baseline
+## Corrected protocol
 
-- **Protocol ID:** `GFT-BENCH-P12-V1` (`bench-1.0`, feature schema `feat-1.0`).
-- **Frozen dataset release:** `GFT-SYNTH-P11-DEV-100C-30D` (`v1.0.0`, manifest SHA-256 `77e1ca5982f72526d904f0907c0c6fe09f9ed8b8f45fc92ddf558005277c6a31`, result SHA-256 `d4ad88cacce27f7e2db13fa9640cafd952663105ed08862cdfb24ebc2e698790`).
-- **Frozen split & holdout counts:** `train = 5,841` (`35` positive, excluding customer-disjoint holdout, unseen-scenario holdout, and purged boundary events), `validation = 1,102` (`9` positive), `calibration = 869` (`10` positive), `test = 1,601` (`4` positive), `customer_disjoint_holdout = 2,061` (`16` positive), `unseen_scenario_holdout = 38` (`22` positive), combined `non_train_eval = 5,668` (`58` positive, `5,610` negative).
-- **Matched review budget & tuning discipline:** Operating thresholds and predefined hyperparameter grids (`speed_threshold_mps in {35, 75, 150}`, `z_clip in {4, 6, 8}`, `l2 in {0.01, 0.1, 1.0, 10.0}` with fixed `max_epochs = 60`, `lr = 0.15`) are selected strictly on `validation` subject to `<= 50.0` alerts per 1,000 benign events.
-- **Uncertainty method:** Non-parametric percentile cluster bootstrap (`200` replicates, `seed = 120120`, `95%` confidence level, independent sampling unit `composite_subject`).
-- **Leakage & parity verification:** `T06` future-invariance verified (`True`); offline batch vs streaming online replay (`OnlineFeatureReplayState`) feature parity verified bit-for-bit across all `12,338` events (`True`).
+Run `bench-1.1` on the Phase 11 compact fixture using the default Phase 12 protocol and the Phase 13 default three-seed CPU configuration. Keep validation and calibration out of aggregate evaluation. Reserve customer and scenario participants throughout model selection. Use the same target events and the validation operating budget across all five candidates. The [evaluation protocol](EVALUATION.md) defines eligibility and score handling.
 
-**Frozen Statistical Anomaly Baseline (`BASE-STAT-ROBUST-MAD-V1`):** GeoFinTrust observable event streams combine heavy-tailed financial amounts and inter-event gaps with frequent structural missingness (such as network-only sessions without GPS, non-transfer events without amounts, and cold-start subjects) and discrete authentication/beneficiary indicators. Parametric Gaussian density estimators (such as standard Mahalanobis distance) fail under heavy tails and distort missing-versus-inapplicable semantics when zero-imputed. Prior to formal benchmarking, we therefore freeze a distribution-free robust Median + Scaled-MAD (`1.4826 * MAD`) upper-tail z-score over present continuous observable features combined with Laplace-smoothed empirical negative-log-likelihood surprise over discrete observable risk flags, fitted strictly on eligible benign `train` histories (`n = 5,806`). Missing and inapplicable features are excluded via explicit presence masks rather than coerced to zero. The bounded score `1 - exp(-(0.65 * mean_surprise + 0.35 * max_surprise) / 2.5)` is explicitly documented as an unsupervised anomaly score (never a fraud probability; Brier score inapplicable), with `z_clip` and operating threshold chosen strictly on `validation`.
+The synthetic compact release contains 1,295 events. After purges and participant reservations, training had 365 events with 6 positives, validation had 102 with 4 positives, and chronological testing had 103 with 8 positives. Counts refer to events, including multiple events from one episode. Average precision is the sum of precision times the increase in recall over distinct score thresholds. The test prevalence is 8/103.
 
-## Registered model summary
+## R2c supported synthetic comparison
 
-| Model ID | Family | Status | Disposition | Comparison baseline |
-|---|---|---|---|---|
-| `BASE-RULE-TRAVEL-V1` | Rule — deterministic ADR-13/T04 travel & session heuristics v1 | Implemented (rev `12`) | **Evaluated with limitations** | Reference rule baseline (`<= 50` alerts/1k benign) |
-| `BASE-STAT-ROBUST-MAD-V1` | Statistical — robust median/MAD + discrete NLL anomaly score v1 | Implemented (rev `12`) | **Evaluated with limitations** | `BASE-RULE-TRAVEL-V1` at matched review budget |
-| `BASE-TAB-LOGREG-V1` | Classical — L2-regularized tabular logistic regression v1 | Implemented (rev `12`) | **Evaluated with limitations** | `BASE-RULE-TRAVEL-V1` & `BASE-STAT-ROBUST-MAD-V1` at matched budget |
-| `NEURAL-LSTM-AE-V1` | Neural — masked Seq2Seq LSTM Autoencoder (PyTorch CPU v1) | Implemented (rev `13`, 3 seeds) | **Evaluated with limitations** | `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1` at matched budget |
-| `NEURAL-CAUSAL-TCN-V1` | Neural — residual causal dilated 1D TCN multi-label (PyTorch CPU v1) | Implemented (rev `13`, 3 seeds) | **Evaluated with limitations** | `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1` |
+**Synthetic replay · 2026-12-31 UTC.** See the [experiment design](EVALUATION.md#prospective-synthetic-replay-r2) for the frozen selection procedure and all three rejected support designs. The [data card](DATA_CARD_PHASE11.md#r2c-synthetic-populations-and-measured-support) gives the support and leakage checks for the two populations. Changing the design in response to counts was disclosed before training. The measured distribution concentrates test positives in a single scheduled pair for the development-eligible chronological tests. All five candidates remain research comparisons. Independent technical review passed with limitations. See the [closure evidence](../delivery/PHASE_13_REPORT.md#synthetic-research-closure).
+
+**Table R2c-1. Chronological event detection at validation cutoffs.** A customer, A region and B customer are separate fits on their own eligible histories. Chronological test support is 304/4,706, 104/1,817 and 288/4,652 respectively. Transfer uses the A customer fits and frozen thresholds on all eligible B final targets including 912/9,276 positives. B contributes causal history only for its own scores. The B refit and transfer comparisons share some target events and have different denominators.
+
+Travel, MAD and Logistic refer to the three registered baselines. LSTM and TCN runs use all three initializations in configuration order. A dagger marks the median validation AP representative. Validation F1 and initialization order break ties. Validation and test workload columns count **all alerts per 1,000 benign events**. Bold values exceed the validation limit of 50 after freezing the threshold. On the B chronological test the representative TCN recovered 169/288 positives and issued 28 false alerts. The comparison with the frozen transfer result combines a change in training population with a change in event mix.
+
+AP is stepwise average precision with score ties grouped. TP and FP count positive detections and false alerts. Subtract TP from the positive count for misses and FP from benign support for correct rejections. Descriptive 95% AP intervals use the protocol's 200 requested bootstrap draws by composite subject. Draws without metric support are omitted. The independent replay supplied the previously omitted B customer and frozen transfer neural intervals. All 200 draws supported AP, precision and recall on the reported chronological, reserved and transfer slices. Repeated neural fits use the same test observations. Some episodes involve several subjects. Formal statistical superiority remains untested.
+
+| Fit and model | Validation workload | AP | TP | FP | Precision | Recall | Test workload | 95% AP interval |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A customer · Travel | 21.0 | 0.5418 | 129 | 35 | 0.787 | 0.424 | 37.26 | 0.492–0.589 |
+| A customer · MAD | 7.9 | 0.4043 | 41 | 4 | 0.911 | 0.135 | 10.22 | 0.345–0.441 |
+| A customer · Logistic | 19.7 | 0.2899 | 37 | 60 | 0.381 | 0.122 | 22.04 | 0.240–0.338 |
+| A customer · LSTM1 | 15.8 | 0.2917 | 39 | 38 | 0.506 | 0.128 | 17.49 | 0.213–0.366 |
+| A customer · LSTM2 | 49.8 | 0.2576 | 128 | 445 | 0.223 | 0.421 | **130.17** | 0.180–0.345 |
+| A customer · LSTM3† | 49.2 | 0.2816 | 96 | 200 | 0.324 | 0.316 | **67.24** | 0.213–0.375 |
+| A customer · TCN1† | 33.6 | 0.6989 | 201 | 47 | 0.810 | 0.661 | **56.34** | 0.650–0.743 |
+| A customer · TCN2 | 41.7 | 0.6150 | 191 | 38 | 0.834 | 0.628 | **52.02** | 0.583–0.642 |
+| A customer · TCN3 | 25.9 | 0.6593 | 190 | 41 | 0.823 | 0.625 | **52.48** | 0.609–0.700 |
+| A region · Travel | 22.3 | 0.5188 | 42 | 12 | 0.778 | 0.404 | 31.52 | 0.442–0.586 |
+| A region · MAD | 7.4 | 0.3799 | 16 | 1 | 0.941 | 0.154 | 9.92 | 0.298–0.434 |
+| A region · Logistic | 10.9 | 0.2571 | 8 | 2 | 0.800 | 0.077 | 5.84 | 0.185–0.323 |
+| A region · LSTM1† | 27.4 | 0.1638 | 13 | 38 | 0.255 | 0.125 | 29.77 | 0.079–0.262 |
+| A region · LSTM2 | 46.9 | 0.2274 | 21 | 47 | 0.309 | 0.202 | 39.70 | 0.107–0.363 |
+| A region · LSTM3 | 48.6 | 0.2413 | 24 | 67 | 0.264 | 0.231 | **53.12** | 0.128–0.341 |
+| A region · TCN1† | 13.2 | 0.7134 | 31 | 4 | 0.886 | 0.298 | 20.43 | 0.556–0.803 |
+| A region · TCN2 | 45.7 | 0.7532 | 71 | 35 | 0.670 | 0.683 | **61.88** | 0.667–0.835 |
+| A region · TCN3 | 42.3 | 0.7661 | 77 | 47 | 0.621 | 0.740 | **72.39** | 0.646–0.858 |
+| B customer · Travel | 19.3 | 0.5243 | 113 | 30 | 0.790 | 0.392 | 32.77 | 0.472–0.573 |
+| B customer · MAD | 7.9 | 0.4239 | 58 | 3 | 0.951 | 0.201 | 13.98 | 0.372–0.469 |
+| B customer · Logistic | 19.1 | 0.2746 | 34 | 38 | 0.472 | 0.118 | 16.50 | 0.221–0.335 |
+| B customer · LSTM1 | 33.2 | 0.1753 | 27 | 51 | 0.346 | 0.094 | 17.87 | 0.117–0.259 |
+| B customer · LSTM2† | 41.3 | 0.1986 | 31 | 85 | 0.267 | 0.108 | 26.58 | 0.133–0.290 |
+| B customer · LSTM3 | 21.8 | 0.2223 | 29 | 27 | 0.518 | 0.101 | 12.83 | 0.130–0.314 |
+| B customer · TCN1 | 25.9 | 0.5936 | 167 | 63 | 0.726 | 0.580 | **52.70** | 0.532–0.639 |
+| B customer · TCN2† | 19.8 | 0.6148 | 169 | 28 | 0.858 | 0.587 | 45.14 | 0.584–0.637 |
+| B customer · TCN3 | 11.6 | 0.5506 | 157 | 15 | 0.913 | 0.545 | 39.41 | 0.504–0.588 |
+| Transfer · Travel | A fixed | 0.5504 | 313 | 39 | 0.889 | 0.343 | 42.09 | 0.522–0.580 |
+| Transfer · MAD | A fixed | 0.3913 | 91 | 3 | 0.968 | 0.100 | 11.24 | 0.362–0.421 |
+| Transfer · Logistic | A fixed | 0.4746 | 190 | 229 | 0.453 | 0.208 | **50.10** | 0.453–0.498 |
+| Transfer · LSTM1 | A fixed | 0.2092 | 52 | 102 | 0.338 | 0.057 | 18.41 | 0.167–0.256 |
+| Transfer · LSTM2 | A fixed | 0.1931 | 288 | 1213 | 0.192 | 0.316 | **179.46** | 0.157–0.233 |
+| Transfer · LSTM3† | A fixed | 0.2076 | 243 | 716 | 0.253 | 0.266 | **114.66** | 0.168–0.251 |
+| Transfer · TCN1† | A fixed | 0.5290 | 446 | 212 | 0.678 | 0.489 | **78.67** | 0.484–0.569 |
+| Transfer · TCN2 | A fixed | 0.4212 | 377 | 167 | 0.693 | 0.413 | **65.04** | 0.375–0.454 |
+| Transfer · TCN3 | A fixed | 0.4305 | 370 | 227 | 0.620 | 0.406 | **71.38** | 0.382–0.479 |
+
+**Table R2c-2. Reserved histories across eligible dates.** Each cell gives AP, detected positives and false alerts. Neural columns use validation representatives. The independent replay supplied the previously missing customer neural cells.
+
+The A region reservation contains 1,444 positives among 30,351 targets. It excludes the entire histories of people with a home or workplace in the reserved municipality from fitting and threshold selection. The separate customer reservations contain 414 positives among 8,631 A events and 420 among 8,977 B events. These slices include earlier observations and share some events with other challenges. Each fit excludes its reserved subjects from training, threshold selection and calibration.
+
+| Reserved slice | Travel | MAD | Logistic | LSTM | TCN |
+|---|---|---|---|---|---|
+| A region | 0.3414 · 535 · 503 | 0.2956 · 190 · 77 | 0.2367 · 374 · 416 | 0.0943 · 74 · 892 | 0.3639 · 387 · 356 |
+| A customer | 0.3511 · 157 · 141 | 0.3588 · 58 · 14 | 0.2530 · 120 · 270 | 0.1392 · 93 · 460 | 0.3882 · 183 · 265 |
+| B customer | 0.3786 · 160 · 153 | 0.2998 · 57 · 42 | 0.2748 · 160 · 310 | 0.1061 · 39 · 585 | 0.5413 · 244 · 217 |
+
+**Independent replay · 2027-01-01 UTC.** A separate automated reviewer rebuilt populations A and B, refitted all five candidates under the frozen protocol and compared all 36 rows of Table R2c-1 with the published values. AP, confusion counts, precision, recall and alert workload matched to the displayed precision. Previously recorded intervals also agreed. The rerun supplies the missing intervals, family results, reserved customer cells and [loss measurements](MODEL_CARD_PHASE13.md#independent-r2c-fit-diagnostics). The comparison uses synthetic events only.
+
+**Table R2c-3. Incident detection in the combined secondary slice.** Each entry gives detected episodes divided by eligible episodes. Independent technical review regenerated both denominator tables on 2027-01-01 UTC. Columns represent identity compromise, suspicious session, new payee, inconsistent device observations, unusual transfer activity and coordinated accounts. An episode counts as detected if any eligible event triggers. The account-group head had no positive training targets. Detection here uses the overall event score. The pooled slice includes chronological test cases, reserved subjects and unseen-scenario events once each. Reserved histories can predate the chronological test. Groups overlap.
+
+| Refit and model | Identity | Session | Payee | Device | Amount | Group |
+|---|---:|---:|---:|---:|---:|---:|
+| A customer Travel | 20/20 | 15/15 | 128/128 | 11/11 | 96/96 | 48/48 |
+| A customer MAD | 12/20 | 10/15 | 63/128 | 11/11 | 39/96 | 13/48 |
+| A customer Logistic | 19/20 | 10/15 | 126/128 | 10/11 | 95/96 | 48/48 |
+| A customer LSTM3 | 2/20 | 5/15 | 84/128 | 1/11 | 75/96 | 42/48 |
+| A customer TCN1 | 16/20 | 10/15 | 124/128 | 7/11 | 96/96 | 48/48 |
+| A region Travel | 67/67 | 58/60 | 197/199 | 35/35 | 96/96 | 48/48 |
+| A region MAD | 44/67 | 32/60 | 120/199 | 34/35 | 41/96 | 13/48 |
+| A region Logistic | 60/67 | 19/60 | 158/199 | 28/35 | 79/96 | 48/48 |
+| A region LSTM1 | 8/67 | 2/60 | 28/199 | 2/35 | 17/96 | 10/48 |
+| A region TCN1 | 58/67 | 17/60 | 149/199 | 26/35 | 87/96 | 41/48 |
+| B customer Travel | 23/23 | 15/15 | 130/130 | 6/6 | 96/96 | 48/48 |
+| B customer MAD | 11/23 | 9/15 | 72/130 | 6/6 | 50/96 | 12/48 |
+| B customer Logistic | 23/23 | 9/15 | 128/130 | 6/6 | 94/96 | 48/48 |
+| B customer LSTM2 | 11/23 | 0/15 | 35/130 | 0/6 | 23/96 | 8/48 |
+| B customer TCN2 | 21/23 | 5/15 | 126/130 | 4/6 | 96/96 | 48/48 |
+
+**Table R2c-3a. False alerts on the same pooled slice.** Each entry gives challenged benign events divided by eligible benign events. Only the validation representative is shown for each neural model. A dash means no eligible benign events. The familiar-device compromise slice contains only incident events. The valid travel slice is empty in this design. Neither slice can estimate a false-alert rate. Rows overlap across subgroups and the three separate fits reuse some of the same observations.
+
+| Refit and model | Established VPN | Missing GPS | Cold start | Familiar compromise | Valid travel | New payee |
+|---|---:|---:|---:|---:|---:|---:|
+| A customer Travel | 1/1288 | 176/11010 | 0/770 | — | — | 112/1566 |
+| A customer MAD | 5/1288 | 18/11010 | 0/770 | — | — | 0/1566 |
+| A customer Logistic | 23/1288 | 323/11010 | 7/770 | — | — | 4/1566 |
+| A customer LSTM3 | 76/1288 | 551/11010 | 1/770 | — | — | 73/1566 |
+| A customer TCN1 | 10/1288 | 299/11010 | 0/770 | — | — | 35/1566 |
+| A region Travel | 1/2667 | 515/25951 | 0/1973 | — | — | 316/3866 |
+| A region MAD | 26/2667 | 76/25951 | 0/1973 | — | — | 0/3866 |
+| A region Logistic | 109/2667 | 397/25951 | 4/1973 | — | — | 18/3866 |
+| A region LSTM1 | 229/2667 | 818/25951 | 0/1973 | — | — | 103/3866 |
+| A region TCN1 | 50/2667 | 336/25951 | 4/1973 | — | — | 10/3866 |
+| B customer Travel | 0/1425 | 183/11304 | 0/802 | — | — | 113/1654 |
+| B customer MAD | 11/1425 | 38/11304 | 0/802 | — | — | 0/1654 |
+| B customer Logistic | 51/1425 | 325/11304 | 11/802 | — | — | 8/1654 |
+| B customer LSTM2 | 320/1425 | 738/11304 | 96/802 | — | — | 86/1654 |
+| B customer TCN2 | 31/1425 | 222/11304 | 5/802 | — | — | 40/1654 |
+
+The LSTM produced 551 false alerts among 11,010 benign A customer observations without GPS and 818 among 25,951 in the regional fit. The travel rule produced 176 and 515 respectively. Missing GPS is a broad indicator of data availability. These counts describe the synthetic replay and cannot establish the effect of removing GPS on the same history.
+
+### Compact controls and adverse findings
+
+**Table R2c-4. Separate diagnostic on the compact fixture.** Each entry is false alerts over eligible benign events in the secondary union. Neural rows use the validation representative. Supports are small and overlapping. The familiar-device and legitimate-travel groups were empty. Cold-start had zero positives. Retain the finding that all six sequence models missed every compact test positive. The diagnostic uses the corrected defaults on the Phase 11 compact fixture in the same CPU research environment. Latency is the runner's median model-only single-event measurement, excluding feature construction and service overhead.
+
+| Model | Established VPN | Missing GPS | Cold-start | New beneficiary | Fit seconds | Median µs/event |
+|---|---:|---:|---:|---:|---:|---:|
+| Travel | 0/54 | 4/330 | 0/20 | 4/52 | 0.0004 | 0.53 |
+| MAD | 0/54 | 0/330 | 0/20 | 0/52 | 0.0039 | 4.03 |
+| Logistic | 2/54 | 10/330 | 0/20 | 0/52 | 0.2070 | 7.19 |
+| LSTM | 0/54 | 0/330 | 0/20 | 0/52 | 1.0367 | 333.15 |
+| TCN | 0/54 | 0/330 | 0/20 | 0/52 | 2.6445 | 469.82 |
+
+Run `run_phase12_benchmark` and `run_phase13_benchmark` using the compact fixture and take `subgroups` in the registered order. The [R2c replay](EVALUATION.md#replay-of-r2c) returns every supported fold, including both reserved customer slices, family counts, uncertainty records, operating thresholds and subgroup denominators. The distributions and roles are synthetic. Restricted memberships, repeated targets and scheduled episodes prevent an operational performance claim. The following tables describe the compact and earlier development trials.
+
+## Historical compact model summary
+
+| Model | Revision | Test average precision | Detected positives of 8 | False alerts among 95 benign events |
+|---|---|---:|---:|---:|
+| `BASE-RULE-TRAVEL-V1` | 12.1 | 0.586792 | 3 | 1 |
+| `BASE-STAT-ROBUST-MAD-V1` | 12.1 | 0.473565 | 3 | 0 |
+| `BASE-TAB-LOGREG-V1` | 12.1 | 0.072789 | 0 | 4 |
+| `NEURAL-LSTM-AE-V1` | 13.1 | 0.365300 in each run | 0 in each run | 0 in each run |
+| `NEURAL-CAUSAL-TCN-V1` | 13.1 | 0.183155, 0.102775, 0.874441 | 0 in each run | 5, 0, 0 |
+
+## Uncertainty and unsupported comparisons
+
+The combined evaluation pool contains 420 events with 24 positives. It includes the chronological test, customer holdout and unseen scenario, with each row counted once. It can include earlier dates than the training cutoff for reserved subjects. This secondary pool cannot establish future performance. The following intervals use the default 200 composite-subject bootstrap draws. Replicates without support for a metric are excluded from that interval. Participants in the same episode can be dependent. Repeated neural fits use the same test observations.
+
+| Model | Pooled average precision | 95% interval by run |
+|---|---|---|
+| Travel rule | 0.381530 | 0.114–0.603 |
+| Robust MAD | 0.369338 | 0.295–0.484 |
+| Logistic | 0.268854 | 0.110–0.506 |
+| LSTM | 0.166549, 0.194266, 0.192513 | 0.037–0.393, 0.032–0.360, 0.023–0.432 |
+| TCN | 0.322720, 0.109887, 0.339535 | 0.088–0.781, 0.042–0.373, 0.163–0.734 |
+
+The 100-customer, 30-day development run had 12,338 events. Its eligible train slice had 5,090 events and 25 positives. Validation had 932 events and zero positives. Chronological testing had 1,378 events and zero positives. All five models disabled alerts. Detection recall and ranking comparisons are unsupported on this chronological test. The negative result is retained. The corrected experiment is retrospective and requires an independent, prospectively frozen replay before any selection.
+
+## Compact comparison conditions and disposition
+
+The review budget is 50 alerts per 1,000 benign validation events. The travel and robust MAD baselines each compare three prespecified values. Logistic regression compares four regularization strengths on a fixed training schedule. The sequence models use the default windows, fixed epoch budgets and three fixed initializations. The selection procedure chooses a threshold before evaluation, including the option to disable alerts. The neural rows are in execution order. Development and compact results have separate denominators.
+
+The comparison uses the travel rule and robust MAD at the same validation budget. The tables above document the measured outcomes. The implementation and synthetic replay passed with limitations. Record this as a negative or limited result. R2c provides a fresh release with supported chronological validation and testing. The independent synthetic implementation review passed with limitations on 2027-01-01 UTC. All model promotion gates remain closed. The previous revision remains documented in the phase reports.
 
 ## Model record — BASE-RULE-TRAVEL-V1
 
-| Field | Entry |
-|---|---|
-| Model identifier | `BASE-RULE-TRAVEL-V1` (variant `adr13-travel-session-rules`, rev `12`; predecessor: None — initial Phase 12 baseline) |
-| Model family | Rule — deterministic ADR-13/T04 travel & session heuristics v1 |
-| Research objective | Establish deterministic observable-only reference workload and missed-incident baseline at `decision_at = available_at` without fabricating physical travel from VPN or network IP observations. |
-| Implementation status | Implemented (rev `12`); selected `speed_threshold_mps = 35.0`, operating threshold `0.4000` on validation. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); `train = 5,841`, `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, offline/online parity `True`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1` (`bench-1.0`), validation-only tuning (`3` predefined trials), 200x `composite_subject` bootstrap (`seed = 120120`), artifact SHA-256 `24c75fad35c264c71d613b05ad764b7a81bd6ddee78e3eb081df8343cae98bd8`. |
-| Evaluation metrics | Non-train eval (`n = 5,668`, `pos = 58`): `PR-AUC = 0.1417` (`95% CI [0.0558, 0.2269]`), `P = 0.3333`, `R = 0.3793` (`CI [0.2927, 0.4741]`), `F1 = 0.3548`, `11.76` alerts/1k benign, `coverage = 1.00`, `Brier = N/A` (rule severity); Test (`n = 1,601`, `pos = 4`): `PR-AUC = 0.0436`, `R = 0.2500`; Customer-disjoint (`n = 2,061`, `pos = 16`): `PR-AUC = 0.1710`, `R = 0.3750`; Unseen-scenario (`n = 38`, `pos = 22`): `PR-AUC = 0.9202`, `R = 0.4091`; Subgroups: `established_vpn_users` FCR `0.0000` (`0/624`), `valid_travel_without_fraud` FCR `0.0000` (`0/7`), `new_beneficiary_transfers` FCR `0.0615` (`37/602`); median latency `0.788 us/event`. |
-| Comparison baseline | Reference rule baseline; matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Completed on synthetic Phase 11 `dev_baseline` under frozen Phase 12 protocol (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed. |
-| Known limitations | Strictly synthetic benchmark; fixed heuristic weights cannot learn multi-event sequence patterns or cross-account topologies; severity score is not a calibrated probability; `identity_compromise` had `0` non-train episodes at `100c × 30d` scale. |
-| Negative results | Low event-level recall (`22/58 = 37.9%`) and `6.15%` false-challenge rate on legitimate `new_beneficiary_transfers` (`37/602`, `95% CI [0.0417, 0.0796]`); `familiar_device_compromise` event recall was only `26.7%` (`4/15`). |
-| Reproducibility status | Deterministic pure-Python `cpu-only` replay verified (`result_sha256 = d4ad88cacce27f7e2db13fa9640cafd952663105ed08862cdfb24ebc2e698790`); bit-for-bit offline/online feature parity (`True`); `T06` verified (`True`). |
-| Figures and tables | [PHASE_12_REPORT.md](../delivery/PHASE_12_REPORT.md) (Baseline comparison, Per-incident family, and Subgroup tables) |
-
-## Model record — NEURAL-LSTM-AE-V1
-
-| Field | Entry |
-|---|---|
-| Model identifier | `NEURAL-LSTM-AE-V1` (variant `masked-seq2seq-lstm-ae-l32`, rev `13`; predecessor: `BASE-STAT-ROBUST-MAD-V1`) |
-| Model family | Neural — masked Seq2Seq LSTM Autoencoder (`torch==2.16.0+cpu`, `hidden=32`, `latent=12`, `19,613` params) |
-| Research objective | Evaluate whether unsupervised recurrent reconstruction over 32-event causal histories with explicit missingness and time-gap encodings detects unknown deviations without incident labels during training. |
-| Implementation status | Implemented (rev `13`); trained on `5,806` benign train 32-event windows across 3 seeds (`1301`, `1302`, `1303`), `8` epochs, `lr = 0.005`; representative seed `1302` validation threshold `0.4373`. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); benign train `5,806`, `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, offline/online parity `True`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1`, `cpu-only` (`cpu_threads = 2`, `num_workers = 0`), 3 seeds `(1301, 1302, 1303)`, mean fit `5.96 s`, max RSS `927.8 MiB`, rep `SafeModelArtifact` SHA-256 `5d7c7b8f80d3` (phase result SHA-256 `18695d3fdaaa`). |
-| Evaluation metrics | Separable sanity check: loss `0.5516 -> 0.0537`, `PR-AUC = 1.0000`. Realistic 3-seed `non_train_eval` (`n = 5,668`, `pos = 58`): `PR-AUC = 0.0299 ± 0.0028` (seed `1301`: `0.0284`, `1302`: `0.0282`, `1303`: `0.0332`), mean `R = 0.1034`, mean `F1 = 0.0609`, mean `24.60` alerts/1k benign, `Brier = N/A` (unsupervised anomaly). Rep seed `1302`: `Test PR-AUC = 0.0156`, `Cust-disjoint PR-AUC = 0.1376`, `Unseen-scen PR-AUC = 0.5741` (`R = 0.0000`); Subgroups: `established_vpn_users` FCR `0.0337` (`21/624`), `missing_gps` FCR `0.0241` (`114/4,730`), `valid_travel_without_fraud` FCR `0.0000` (`0/7`); latency p50 `323.9 us/event`, p95 `430.3 us/event`. |
-| Comparison baseline | `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, and `BASE-TAB-LOGREG-V1` at matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Exceeded sanity checks (`PR-AUC = 1.0000`) and revealed realistic-data limitations across 3 seeds (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed (negative realistic-data result preserved). |
-| Known limitations | Strictly synthetic benchmark; unsupervised reconstruction error is not a fraud probability (Brier inapplicable); single-subject 32-event windows cannot see cross-account rings; high-variance benign features dominate unguided reconstruction error. |
-| Negative results | Underperformed all three Phase 12 baselines on realistic `non_train_eval` (`PR-AUC = 0.0299` vs `0.1712` for `BASE-STAT-ROBUST-MAD-V1` and `0.1417` for `BASE-RULE-TRAVEL-V1`), triggered `3.37%` (`21/624`) false challenges on legitimate `established_vpn_users`, and missed all episodes of `inconsistent_device_observations` (`0/1`) and `coordinated_accounts` (`0/2`). |
-| Reproducibility status | Deterministic `cpu-only` PyTorch `2.16.0+cpu` 3-seed run; non-pickle `SafeModelArtifact` verified with SHA-256 tamper rejection. |
-| Figures and tables | [PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md) and [MODEL_CARD_PHASE13.md](MODEL_CARD_PHASE13.md) |
-
-## Model record — NEURAL-CAUSAL-TCN-V1
-
-| Field | Entry |
-|---|---|
-| Model identifier | `NEURAL-CAUSAL-TCN-V1` (variant `residual-causal-dilated-tcn-multilabel-l32`, rev `13`; predecessor: `BASE-TAB-LOGREG-V1`) |
-| Model family | Neural — residual causal dilated 1D TCN multi-label (`torch==2.16.0+cpu`, `channels=32`, `kernel=3`, `dilations=[1,2,4,8]`, `30,205` params) |
-| Research objective | Evaluate whether causal dilated convolutions over 32-event point-in-time histories trained on 6 multi-label threat heads plus overall incident target improve detection over single-event tabular and unsupervised sequence models without future leakage. |
-| Implementation status | Implemented (rev `13`); trained on `5,841` train 32-event windows across 3 seeds (`1301`, `1302`, `1303`), `10` epochs, `lr = 0.004`; representative seed `1301` validation threshold `0.9231`. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); `train = 5,841` (`35` pos), `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, TCN causal future-perturbation max diff `1.91e-06`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1`, `cpu-only` (`cpu_threads = 2`, `num_workers = 0`), 3 seeds `(1301, 1302, 1303)`, mean fit `15.66 s`, max RSS `927.8 MiB`, rep `SafeModelArtifact` SHA-256 `08365ded2c45` (phase result SHA-256 `18695d3fdaaa`). |
-| Evaluation metrics | Separable sanity check: loss `1.5165 -> 0.0029`, `PR-AUC = 1.0000`, multi-label mean `PR-AUC = 1.0000`. Realistic 3-seed `non_train_eval` (`n = 5,668`, `pos = 58`): `PR-AUC = 0.7095 ± 0.0070` (seed `1301`: `0.7152`, `1302`: `0.7115`, `1303`: `0.7017`), mean `R = 0.3736`, mean `F1 = 0.5337`, mean `4.04` alerts/1k benign, rep `Brier = 0.0049` (uncalibrated). Rep seed `1301`: `Test PR-AUC = 1.0000`, `Cust-disjoint PR-AUC = 0.5593`, `Unseen-scen PR-AUC = 0.9713` (`R = 0.3182`, `2/2` episodes); Subgroups: `0.0000` FCR across `established_vpn_users` (`0/624`), `missing_gps` (`0/4,730`), `valid_travel_without_fraud` (`0/7`), and `new_beneficiary_transfers` (`0/602`); latency p50 `507.6 us/event`, p95 `572.1 us/event`. |
-| Comparison baseline | `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, and `NEURAL-LSTM-AE-V1` at matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Exceeded sanity checks and showed consistent 3-seed synthetic ranking lift while exposing multi-label tail gaps (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed. |
-| Known limitations | Strictly synthetic benchmark; output probabilities are uncalibrated pending Phase 16 calibration; sparse validation positives (`n = 9`) cause recall variance across seeds (`0.293–0.448`); single-subject windows cannot see cross-account topologies; `identity_compromise` had `0` non-train episodes at `100c × 30d`. |
-| Negative results | Missed all episodes of `inconsistent_device_observations` (`0/1`, `0/5` evs; threat head `PR-AUC = 0.0084`) and `unusual_transfer_activity` (`0/1`, `0/8` evs; threat head `PR-AUC = 0.2511`) at validation threshold `0.9231`; specific `coordinated_accounts` threat head achieved only `PR-AUC = 0.0674` (excluded from training as unseen holdout). |
-| Reproducibility status | Deterministic `cpu-only` PyTorch `2.16.0+cpu` 3-seed run; non-pickle `SafeModelArtifact` verified with SHA-256 tamper rejection. |
-| Figures and tables | [PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md) and [MODEL_CARD_PHASE13.md](MODEL_CARD_PHASE13.md) |
+**Travel rule.** Apply a deterministic travel and session rule to independently supported physical locations. The single false alarm and five missed events prevent a clean operating claim.
 
 ## Model record — BASE-STAT-ROBUST-MAD-V1
 
-| Field | Entry |
-|---|---|
-| Model identifier | `BASE-STAT-ROBUST-MAD-V1` (variant `robust-mad-discrete-nll`, rev `12`; predecessor: None — initial frozen statistical baseline) |
-| Model family | Statistical — robust median/MAD + discrete NLL anomaly score v1 |
-| Research objective | Provide a distribution-free unsupervised statistical anomaly baseline fitted strictly on benign `train` histories with explicit missingness masks, matched on validation alert budget. |
-| Implementation status | Implemented (rev `12`); fitted on `5,806` benign train events; selected `z_clip = 6.0`, operating threshold `0.554747` on validation. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); `train = 5,841` (`5,806` benign fitted), `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, offline/online parity `True`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1` (`bench-1.0`), validation-only tuning (`3` predefined `z_clip` trials), 200x `composite_subject` bootstrap (`seed = 120120`), artifact SHA-256 `329b4cc137678a2661c48f9864c244801b98ac474d8427cb28df00b4fca813c5`. |
-| Evaluation metrics | Non-train eval (`n = 5,668`, `pos = 58`): `PR-AUC = 0.1712` (`95% CI [0.0699, 0.3264]`), `P = 0.2752`, `R = 0.5172` (`CI [0.4052, 0.6111]`), `F1 = 0.3593`, `19.43` alerts/1k benign, `coverage = 1.00`, `Brier = N/A` (unsupervised anomaly score); Test (`n = 1,601`, `pos = 4`): `PR-AUC = 0.2000`, `R = 1.0000`; Customer-disjoint (`n = 2,061`, `pos = 16`): `PR-AUC = 0.4065`, `R = 0.6250`; Unseen-scenario (`n = 38`, `pos = 22`): `PR-AUC = 0.6831`, `R = 0.2727`; Subgroups: `established_vpn_users` FCR `0.0096` (`6/624`), `valid_travel_without_fraud` FCR `0.2857` (`2/7`), `new_beneficiary_transfers` FCR `0.0183` (`11/602`); median latency `3.967 us/event`. |
-| Comparison baseline | `BASE-RULE-TRAVEL-V1` at matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Completed on synthetic Phase 11 `dev_baseline` under frozen Phase 12 protocol (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed. |
-| Known limitations | Strictly synthetic benchmark; unsupervised anomaly score is not a fraud probability (Brier score inapplicable); marginal feature surprise ignores cross-feature covariance and temporal sequence dynamics; `identity_compromise` had `0` non-train episodes at `100c × 30d` scale. |
-| Negative results | Higher alert volume (`19.43` vs `11.76` alerts/1k benign for rules) and elevated false challenges on benign rare behavior: `28.57%` (`2/7`) on `valid_travel_without_fraud` and `0.96%` (`6/624`) on `established_vpn_users`; lower event recall on `inconsistent_device_observations` (`1/5 = 20.0%`) and `coordinated_accounts` (`6/22 = 27.3%`). |
-| Reproducibility status | Deterministic pure-Python `cpu-only` replay verified (`result_sha256 = d4ad88cacce27f7e2db13fa9640cafd952663105ed08862cdfb24ebc2e698790`); bit-for-bit offline/online feature parity (`True`); `T06` verified (`True`). |
-| Figures and tables | [PHASE_12_REPORT.md](../delivery/PHASE_12_REPORT.md) (Baseline comparison, Per-incident family, and Subgroup tables) |
-
-## Model record — NEURAL-LSTM-AE-V1
-
-| Field | Entry |
-|---|---|
-| Model identifier | `NEURAL-LSTM-AE-V1` (variant `masked-seq2seq-lstm-ae-l32`, rev `13`; predecessor: `BASE-STAT-ROBUST-MAD-V1`) |
-| Model family | Neural — masked Seq2Seq LSTM Autoencoder (`torch==2.16.0+cpu`, `hidden=32`, `latent=12`, `19,613` params) |
-| Research objective | Evaluate whether unsupervised recurrent reconstruction over 32-event causal histories with explicit missingness and time-gap encodings detects unknown deviations without incident labels during training. |
-| Implementation status | Implemented (rev `13`); trained on `5,806` benign train 32-event windows across 3 seeds (`1301`, `1302`, `1303`), `8` epochs, `lr = 0.005`; representative seed `1302` validation threshold `0.4373`. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); benign train `5,806`, `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, offline/online parity `True`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1`, `cpu-only` (`cpu_threads = 2`, `num_workers = 0`), 3 seeds `(1301, 1302, 1303)`, mean fit `5.96 s`, max RSS `927.8 MiB`, rep `SafeModelArtifact` SHA-256 `5d7c7b8f80d3` (phase result SHA-256 `18695d3fdaaa`). |
-| Evaluation metrics | Separable sanity check: loss `0.5516 -> 0.0537`, `PR-AUC = 1.0000`. Realistic 3-seed `non_train_eval` (`n = 5,668`, `pos = 58`): `PR-AUC = 0.0299 ± 0.0028` (seed `1301`: `0.0284`, `1302`: `0.0282`, `1303`: `0.0332`), mean `R = 0.1034`, mean `F1 = 0.0609`, mean `24.60` alerts/1k benign, `Brier = N/A` (unsupervised anomaly). Rep seed `1302`: `Test PR-AUC = 0.0156`, `Cust-disjoint PR-AUC = 0.1376`, `Unseen-scen PR-AUC = 0.5741` (`R = 0.0000`); Subgroups: `established_vpn_users` FCR `0.0337` (`21/624`), `missing_gps` FCR `0.0241` (`114/4,730`), `valid_travel_without_fraud` FCR `0.0000` (`0/7`); latency p50 `323.9 us/event`, p95 `430.3 us/event`. |
-| Comparison baseline | `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, and `BASE-TAB-LOGREG-V1` at matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Exceeded sanity checks (`PR-AUC = 1.0000`) and revealed realistic-data limitations across 3 seeds (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed (negative realistic-data result preserved). |
-| Known limitations | Strictly synthetic benchmark; unsupervised reconstruction error is not a fraud probability (Brier inapplicable); single-subject 32-event windows cannot see cross-account rings; high-variance benign features dominate unguided reconstruction error. |
-| Negative results | Underperformed all three Phase 12 baselines on realistic `non_train_eval` (`PR-AUC = 0.0299` vs `0.1712` for `BASE-STAT-ROBUST-MAD-V1` and `0.1417` for `BASE-RULE-TRAVEL-V1`), triggered `3.37%` (`21/624`) false challenges on legitimate `established_vpn_users`, and missed all episodes of `inconsistent_device_observations` (`0/1`) and `coordinated_accounts` (`0/2`). |
-| Reproducibility status | Deterministic `cpu-only` PyTorch `2.16.0+cpu` 3-seed run; non-pickle `SafeModelArtifact` verified with SHA-256 tamper rejection. |
-| Figures and tables | [PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md) and [MODEL_CARD_PHASE13.md](MODEL_CARD_PHASE13.md) |
-
-## Model record — NEURAL-CAUSAL-TCN-V1
-
-| Field | Entry |
-|---|---|
-| Model identifier | `NEURAL-CAUSAL-TCN-V1` (variant `residual-causal-dilated-tcn-multilabel-l32`, rev `13`; predecessor: `BASE-TAB-LOGREG-V1`) |
-| Model family | Neural — residual causal dilated 1D TCN multi-label (`torch==2.16.0+cpu`, `channels=32`, `kernel=3`, `dilations=[1,2,4,8]`, `30,205` params) |
-| Research objective | Evaluate whether causal dilated convolutions over 32-event point-in-time histories trained on 6 multi-label threat heads plus overall incident target improve detection over single-event tabular and unsupervised sequence models without future leakage. |
-| Implementation status | Implemented (rev `13`); trained on `5,841` train 32-event windows across 3 seeds (`1301`, `1302`, `1303`), `10` epochs, `lr = 0.004`; representative seed `1301` validation threshold `0.9231`. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); `train = 5,841` (`35` pos), `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, TCN causal future-perturbation max diff `1.91e-06`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1`, `cpu-only` (`cpu_threads = 2`, `num_workers = 0`), 3 seeds `(1301, 1302, 1303)`, mean fit `15.66 s`, max RSS `927.8 MiB`, rep `SafeModelArtifact` SHA-256 `08365ded2c45` (phase result SHA-256 `18695d3fdaaa`). |
-| Evaluation metrics | Separable sanity check: loss `1.5165 -> 0.0029`, `PR-AUC = 1.0000`, multi-label mean `PR-AUC = 1.0000`. Realistic 3-seed `non_train_eval` (`n = 5,668`, `pos = 58`): `PR-AUC = 0.7095 ± 0.0070` (seed `1301`: `0.7152`, `1302`: `0.7115`, `1303`: `0.7017`), mean `R = 0.3736`, mean `F1 = 0.5337`, mean `4.04` alerts/1k benign, rep `Brier = 0.0049` (uncalibrated). Rep seed `1301`: `Test PR-AUC = 1.0000`, `Cust-disjoint PR-AUC = 0.5593`, `Unseen-scen PR-AUC = 0.9713` (`R = 0.3182`, `2/2` episodes); Subgroups: `0.0000` FCR across `established_vpn_users` (`0/624`), `missing_gps` (`0/4,730`), `valid_travel_without_fraud` (`0/7`), and `new_beneficiary_transfers` (`0/602`); latency p50 `507.6 us/event`, p95 `572.1 us/event`. |
-| Comparison baseline | `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, and `NEURAL-LSTM-AE-V1` at matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Exceeded sanity checks and showed consistent 3-seed synthetic ranking lift while exposing multi-label tail gaps (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed. |
-| Known limitations | Strictly synthetic benchmark; output probabilities are uncalibrated pending Phase 16 calibration; sparse validation positives (`n = 9`) cause recall variance across seeds (`0.293–0.448`); single-subject windows cannot see cross-account topologies; `identity_compromise` had `0` non-train episodes at `100c × 30d`. |
-| Negative results | Missed all episodes of `inconsistent_device_observations` (`0/1`, `0/5` evs; threat head `PR-AUC = 0.0084`) and `unusual_transfer_activity` (`0/1`, `0/8` evs; threat head `PR-AUC = 0.2511`) at validation threshold `0.9231`; specific `coordinated_accounts` threat head achieved only `PR-AUC = 0.0674` (excluded from training as unseen holdout). |
-| Reproducibility status | Deterministic `cpu-only` PyTorch `2.16.0+cpu` 3-seed run; non-pickle `SafeModelArtifact` verified with SHA-256 tamper rejection. |
-| Figures and tables | [PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md) and [MODEL_CARD_PHASE13.md](MODEL_CARD_PHASE13.md) |
+**Robust MAD.** Fit medians, scaled median absolute deviations and discrete surprise on benign training histories. Structural missingness and heavy-tailed observations motivate this frozen statistical baseline. Three detected events came from a small number of synthetic episodes. Zero false alerts here cannot establish the expected review burden.
 
 ## Model record — BASE-TAB-LOGREG-V1
 
-| Field | Entry |
-|---|---|
-| Model identifier | `BASE-TAB-LOGREG-V1` (variant `l2-logreg-missingness-masks`, rev `12`; predecessor: None — initial supervised tabular baseline) |
-| Model family | Classical — L2-regularized tabular logistic regression v1 |
-| Research objective | Provide a simple supervised tabular comparator over point-in-time features and explicit missingness indicators with L2 regularization tuned strictly on validation. |
-| Implementation status | Implemented (rev `12`); fitted on `5,841` train events (`35` positive); selected `l2 = 0.01`, `max_epochs = 60`, `lr = 0.15`, operating threshold `0.981977` on validation. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); `train = 5,841`, `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, offline/online parity `True`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1` (`bench-1.0`), validation-only tuning (`4` predefined `l2` trials), 200x `composite_subject` bootstrap (`seed = 120120`), artifact SHA-256 `c842942be7d67c933b343d03618c2fa461168680e340492201aa7f27a997e217`. |
-| Evaluation metrics | Non-train eval (`n = 5,668`, `pos = 58`): `PR-AUC = 0.4697` (`95% CI [0.2169, 0.7014]`), `P = 0.5000`, `R = 0.2586` (`CI [0.0000, 0.4079]`), `F1 = 0.3409`, `5.35` alerts/1k benign, `coverage = 1.00`, `Brier = 0.0204` (uncalibrated probability); Test (`n = 1,601`, `pos = 4`): `PR-AUC = 1.0000`, `R = 1.0000`; Customer-disjoint (`n = 2,061`, `pos = 16`): `PR-AUC = 0.3804`, `R = 0.1875`; Unseen-scenario (`n = 38`, `pos = 22`): `PR-AUC = 0.8715`, `R = 0.0000`; Subgroups: `established_vpn_users` FCR `0.0000` (`0/624`), `valid_travel_without_fraud` FCR `0.0000` (`0/7`), `new_beneficiary_transfers` FCR `0.0066` (`4/602`); median latency `6.628 us/event`. |
-| Comparison baseline | `BASE-RULE-TRAVEL-V1` & `BASE-STAT-ROBUST-MAD-V1` at matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Completed on synthetic Phase 11 `dev_baseline` under frozen Phase 12 protocol (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed. |
-| Known limitations | Strictly synthetic benchmark; linear decision boundary on single-event point-in-time aggregates lacks temporal sequence memory and multi-account graph structure; output scores are uncalibrated probabilities pending Phase 16 calibration on the dedicated `calibration` partition; small positive counts in validation (`n = 9`) widen bootstrap CIs. |
-| Negative results | Severe validation-threshold overfitting under sparse validation positives: despite strong ranking (`PR-AUC = 0.4697` overall, `0.8715` on `unseen_scenario_holdout`), the strict validation-chosen threshold (`0.981977`) yielded `0/22` (`0.0%`) recall on `unseen_scenario_holdout` (`coordinated_accounts`), `0/10` on `calibration`, `0/1` episodes on `inconsistent_device_observations`, and `0/1` on `unusual_transfer_activity`. |
-| Reproducibility status | Deterministic pure-Python `cpu-only` replay verified (`result_sha256 = d4ad88cacce27f7e2db13fa9640cafd952663105ed08862cdfb24ebc2e698790`); bit-for-bit offline/online feature parity (`True`); `T06` verified (`True`). |
-| Figures and tables | [PHASE_12_REPORT.md](../delivery/PHASE_12_REPORT.md) (Baseline comparison, Per-incident family, and Subgroup tables) |
+**Logistic regression.** Fit a regularized linear model to observable tabular signals and missingness indicators. All four test alerts were false. The predicted probabilities are uncalibrated.
 
 ## Model record — NEURAL-LSTM-AE-V1
 
-| Field | Entry |
-|---|---|
-| Model identifier | `NEURAL-LSTM-AE-V1` (variant `masked-seq2seq-lstm-ae-l32`, rev `13`; predecessor: `BASE-STAT-ROBUST-MAD-V1`) |
-| Model family | Neural — masked Seq2Seq LSTM Autoencoder (`torch==2.16.0+cpu`, `hidden=32`, `latent=12`, `19,613` params) |
-| Research objective | Evaluate whether unsupervised recurrent reconstruction over 32-event causal histories with explicit missingness and time-gap encodings detects unknown deviations without incident labels during training. |
-| Implementation status | Implemented (rev `13`); trained on `5,806` benign train 32-event windows across 3 seeds (`1301`, `1302`, `1303`), `8` epochs, `lr = 0.005`; representative seed `1302` validation threshold `0.4373`. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); benign train `5,806`, `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, offline/online parity `True`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1`, `cpu-only` (`cpu_threads = 2`, `num_workers = 0`), 3 seeds `(1301, 1302, 1303)`, mean fit `5.96 s`, max RSS `927.8 MiB`, rep `SafeModelArtifact` SHA-256 `5d7c7b8f80d3` (phase result SHA-256 `18695d3fdaaa`). |
-| Evaluation metrics | Separable sanity check: loss `0.5516 -> 0.0537`, `PR-AUC = 1.0000`. Realistic 3-seed `non_train_eval` (`n = 5,668`, `pos = 58`): `PR-AUC = 0.0299 ± 0.0028` (seed `1301`: `0.0284`, `1302`: `0.0282`, `1303`: `0.0332`), mean `R = 0.1034`, mean `F1 = 0.0609`, mean `24.60` alerts/1k benign, `Brier = N/A` (unsupervised anomaly). Rep seed `1302`: `Test PR-AUC = 0.0156`, `Cust-disjoint PR-AUC = 0.1376`, `Unseen-scen PR-AUC = 0.5741` (`R = 0.0000`); Subgroups: `established_vpn_users` FCR `0.0337` (`21/624`), `missing_gps` FCR `0.0241` (`114/4,730`), `valid_travel_without_fraud` FCR `0.0000` (`0/7`); latency p50 `323.9 us/event`, p95 `430.3 us/event`. |
-| Comparison baseline | `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, and `BASE-TAB-LOGREG-V1` at matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Exceeded sanity checks (`PR-AUC = 1.0000`) and revealed realistic-data limitations across 3 seeds (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed (negative realistic-data result preserved). |
-| Known limitations | Strictly synthetic benchmark; unsupervised reconstruction error is not a fraud probability (Brier inapplicable); single-subject 32-event windows cannot see cross-account rings; high-variance benign features dominate unguided reconstruction error. |
-| Negative results | Underperformed all three Phase 12 baselines on realistic `non_train_eval` (`PR-AUC = 0.0299` vs `0.1712` for `BASE-STAT-ROBUST-MAD-V1` and `0.1417` for `BASE-RULE-TRAVEL-V1`), triggered `3.37%` (`21/624`) false challenges on legitimate `established_vpn_users`, and missed all episodes of `inconsistent_device_observations` (`0/1`) and `coordinated_accounts` (`0/2`). |
-| Reproducibility status | Deterministic `cpu-only` PyTorch `2.16.0+cpu` 3-seed run; non-pickle `SafeModelArtifact` verified with SHA-256 tamper rejection. |
-| Figures and tables | [PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md) and [MODEL_CARD_PHASE13.md](MODEL_CARD_PHASE13.md) |
+**Masked LSTM autoencoder.** Reconstruct observed values on eligible benign histories. Use the reconstruction loss as an anomaly score. On the compact fixture no run found a useful validation operating point under budget. All three disabled alerts.
 
 ## Model record — NEURAL-CAUSAL-TCN-V1
 
-| Field | Entry |
-|---|---|
-| Model identifier | `NEURAL-CAUSAL-TCN-V1` (variant `residual-causal-dilated-tcn-multilabel-l32`, rev `13`; predecessor: `BASE-TAB-LOGREG-V1`) |
-| Model family | Neural — residual causal dilated 1D TCN multi-label (`torch==2.16.0+cpu`, `channels=32`, `kernel=3`, `dilations=[1,2,4,8]`, `30,205` params) |
-| Research objective | Evaluate whether causal dilated convolutions over 32-event point-in-time histories trained on 6 multi-label threat heads plus overall incident target improve detection over single-event tabular and unsupervised sequence models without future leakage. |
-| Implementation status | Implemented (rev `13`); trained on `5,841` train 32-event windows across 3 seeds (`1301`, `1302`, `1303`), `10` epochs, `lr = 0.004`; representative seed `1301` validation threshold `0.9231`. |
-| Dataset and split references | `GFT-SYNTH-P11-DEV-100C-30D` v1.0.0 (manifest `77e1ca5982f7`); `train = 5,841` (`35` pos), `val = 1,102`, `cal = 869`, `test = 1,601`, `cust_holdout = 2,061`, `unseen_scen = 38`; `T06 = True`, TCN causal future-perturbation max diff `1.91e-06`. |
-| Experiment references | Protocol `GFT-BENCH-P12-V1`, `cpu-only` (`cpu_threads = 2`, `num_workers = 0`), 3 seeds `(1301, 1302, 1303)`, mean fit `15.66 s`, max RSS `927.8 MiB`, rep `SafeModelArtifact` SHA-256 `08365ded2c45` (phase result SHA-256 `18695d3fdaaa`). |
-| Evaluation metrics | Separable sanity check: loss `1.5165 -> 0.0029`, `PR-AUC = 1.0000`, multi-label mean `PR-AUC = 1.0000`. Realistic 3-seed `non_train_eval` (`n = 5,668`, `pos = 58`): `PR-AUC = 0.7095 ± 0.0070` (seed `1301`: `0.7152`, `1302`: `0.7115`, `1303`: `0.7017`), mean `R = 0.3736`, mean `F1 = 0.5337`, mean `4.04` alerts/1k benign, rep `Brier = 0.0049` (uncalibrated). Rep seed `1301`: `Test PR-AUC = 1.0000`, `Cust-disjoint PR-AUC = 0.5593`, `Unseen-scen PR-AUC = 0.9713` (`R = 0.3182`, `2/2` episodes); Subgroups: `0.0000` FCR across `established_vpn_users` (`0/624`), `missing_gps` (`0/4,730`), `valid_travel_without_fraud` (`0/7`), and `new_beneficiary_transfers` (`0/602`); latency p50 `507.6 us/event`, p95 `572.1 us/event`. |
-| Comparison baseline | `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, and `NEURAL-LSTM-AE-V1` at matched budget `<= 50` alerts/1k benign. |
-| Evaluation outcome | **Evaluated with limitations** — Exceeded sanity checks and showed consistent 3-seed synthetic ranking lift while exposing multi-label tail gaps (Reviewer role: Research Reviewer, `2026-12-30`). |
-| Failure reason | Not applicable — evaluation completed. |
-| Known limitations | Strictly synthetic benchmark; output probabilities are uncalibrated pending Phase 16 calibration; sparse validation positives (`n = 9`) cause recall variance across seeds (`0.293–0.448`); single-subject windows cannot see cross-account topologies; `identity_compromise` had `0` non-train episodes at `100c × 30d`. |
-| Negative results | Missed all episodes of `inconsistent_device_observations` (`0/1`, `0/5` evs; threat head `PR-AUC = 0.0084`) and `unusual_transfer_activity` (`0/1`, `0/8` evs; threat head `PR-AUC = 0.2511`) at validation threshold `0.9231`; specific `coordinated_accounts` threat head achieved only `PR-AUC = 0.0674` (excluded from training as unseen holdout). |
-| Reproducibility status | Deterministic `cpu-only` PyTorch `2.16.0+cpu` 3-seed run; non-pickle `SafeModelArtifact` verified with SHA-256 tamper rejection. |
-| Figures and tables | [PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md) and [MODEL_CARD_PHASE13.md](MODEL_CARD_PHASE13.md) |
+**Causal TCN.** Predict incident presence and supported concurrent threat families using left-padded temporal convolutions. On the compact fixture all runs missed the eight test positives at their selected cutoffs. One emitted five false alerts. Ranking varied sharply across runs. Unsupported threat heads have no estimate.

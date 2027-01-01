@@ -28,7 +28,7 @@ from geofintrust.simulation.config import (
 )
 
 DATASET_CONTRACT_VERSION = "ds-1.0"
-DATASET_GENERATOR_REVISION = "11"
+DATASET_GENERATOR_REVISION = "11.1"
 SYNTHETIC_DATASET_NOTICE = (
     "SYNTHETIC DATASET ONLY — Generated deterministically from GeoFinTrust Phases 05-11 "
     "with licensed public regional geography; contains zero real customer records, zero real "
@@ -67,12 +67,12 @@ class DatasetReleaseConfig(ContractModel):
     base_tenant_id: TenantId = "SIM-BANK-01"
     local_timezone: str = Field(default=DEFAULT_LOCAL_TIMEZONE, min_length=3, max_length=64)
     start_local_date: date = DEFAULT_START_LOCAL_DATE
-    num_shards: int = Field(default=1, ge=1, le=20)
+    num_shards: int = Field(default=1, ge=1, le=48)
     customers_per_shard: int = Field(default=18, ge=6, le=500)
     num_days: int = Field(default=15, ge=10, le=180)
     replicates_per_pair: int = Field(default=1, ge=1, le=10)
     include_unseen_holdout_scenarios: bool = True
-    seed_offset: int = Field(default=0, ge=0, le=1_000_000)
+    seed_offset: int = Field(default=0, ge=0, le=1_000_000, exclude=True)
     customer_holdout_fraction: float = Field(default=0.20, ge=0.05, le=0.40)
     unseen_region_municipalities: ImmutableStrTuple = ("Dortmund",)
     train_day_fraction: float = Field(default=0.60, ge=0.40, le=0.75)
@@ -129,6 +129,8 @@ class DatasetReleaseConfig(ContractModel):
                 label_embargo_hours=48,
                 seed_offset=seed_offset,
             )
+        if preset != "full_1000c_90d":
+            raise ValueError("Unknown release preset")
         return cls(
             dataset_id=dataset_id or "GFT-SYNTH-P11-FULL-1000C-90D",
             preset="full_1000c_90d",
@@ -194,7 +196,7 @@ class HoldoutSliceSummary(ContractModel):
     event_count: int = Field(ge=0)
     incident_episode_count: int = Field(ge=0)
     benign_episode_count: int = Field(ge=0)
-    subject_overlap_with_train: int = Field(ge=0)
+    subject_overlap_with_train: int | None = Field(ge=0)
 
 
 class PrevalenceSummary(ContractModel):
@@ -328,7 +330,7 @@ class DatasetReleaseManifest(ContractModel):
     synthetic_only: Literal[True] = True
     synthetic_notice: str = SYNTHETIC_DATASET_NOTICE
     source_classification: Literal["synthetic"] = "synthetic"
-    generation_commit: str = Field(min_length=4, max_length=64)
+    generation_commit: str = Field(min_length=4, max_length=64, pattern=r"^[a-zA-Z][a-zA-Z0-9._-]*$")
     generator_revisions: dict[str, str]
     geography_dataset_version_id: str = Field(min_length=3, max_length=64)
     config_summary: DatasetReleaseConfig

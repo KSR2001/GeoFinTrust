@@ -1,12 +1,20 @@
 # Phase 09 Completion Record — Controlled Incidents and Realistic Counterexamples
 
-- **Date (UTC):** 2026-12-30
+> **2027-01-01 UTC · Passed with limitations for synthetic research.** The owner accepted ADR-19 and the applicable amendments. The [synthetic research closure](PHASE_13_REPORT.md#synthetic-research-closure) records the independent technical review and supersedes earlier open gates.
+
+> **Review correction · 2026-12-31 UTC.** Paired synthetic incidents passed replay, handoff and label checks. [Review evidence and limitations](PHASE_13_REPORT.md#corrective-review-of-phases-09-through-13) supersede earlier acceptance claims and affected measurements below. The original run description is retained for comparison.
+
+- **Original run date (UTC):** 2026-12-30
 - **Phase:** `09` — Controlled incidents and realistic counterexamples
 - **Owner role:** Security Research Engineering
-- **Reviewer role:** Pending independent read-only review and owner review of proposed `ADR-19`
+- **Reviewer role:** Independent technical reviewer for synthetic research
 - **Execution mode:** `cpu-only` (default; zero accelerators, zero new external packages or database migrations)
 - **Software versions:** Python `3.12.16` (locked isolated runtime/dev tracks per `ADR-12`), PostgreSQL `17` / PostGIS `3.7` (pinned digest `sha256:c4c424f996dad4a871e94ec161c8cebe9721e7654d5cef36a3d2b0b94be5d30a`), Alembic `1.20.1`, FastAPI `0.170.3`, Pydantic `2.14.4`, SQLAlchemy `2.1.10`, `psycopg` `3.3.11`, `pytest` `9.2.0`, `ruff` `0.17.8`
 - **Status / verdict:** `PASS WITH LIMITATIONS`
+
+## Independent incident review
+
+On 2027-01-01 UTC an independent technical reviewer regenerated eight pairs and 99 distinct synthetic events on a three-day, eight-subject fixture. Reversing truth-link order preserved the output. Duplicate, missing and cross-tenant links and repeated participants in the coordinated scenario failed closed. All 99 observations passed the feature boundary. Labels followed availability and episode completion. The first probe omitted the in-tree source search path. The corrected probe used the local source tree. Scope is limited to the paired simulator.
 
 ## Phase ID, prerequisites and objective
 
@@ -43,7 +51,7 @@ print(run.observable.summary.model_dump(mode="json"))
 - `tests/test_phase09_incidents.py` — `7` permanent automated tests covering all six incident families, paired benign lookalikes, special edge cases, Phase 05 `GeographyService` verification (impossible vs feasible travel and VPN non-fabrication), label time bounds and provenance, replayable catalogue/splits/seed isolation/cross-process `PYTHONHASHSEED` determinism, `FeatureConsumerBoundary` & opaque-identifier non-leakage & mixed-handoff rejection & static AST guards, negative contract/config validation, and mandatory live PostgreSQL/PostGIS replay, deduplication, `CaseReadService`, and `gft_eval_role`-only `simulation_truth` + `later_outcomes` persistence with `gft_reader_role` denial.
 - `supply_chain/policy.json` (`clean_build_manifest`: `87` files), `tools/check_kit.py` (`PHASE_09_REPORT` registered), [DECISIONS.md](../decisions/DECISIONS.md) (proposed `ADR-19`), [SIMULATION_GIS.md](../research/SIMULATION_GIS.md), [PROJECT_STATUS.md](../../PROJECT_STATUS.md), [README.md](../../README.md), and [GeoFinTrust-Full-Plan.md](../../GeoFinTrust-Full-Plan.md) mirror.
 
-## Measured Phase 09 baseline run summary (`PHASE06-SYNTH-100C-7D-V1` + `BankingConfig(707007)` + `ObservationConfig(808008)` + `IncidentConfig(909009)`)
+## Historical evidence · Measured Phase 09 baseline run summary (`PHASE06-SYNTH-100C-7D-V1` + `BankingConfig(707007)` + `ObservationConfig(808008)` + `IncidentConfig(909009)`)
 
 | Metric | Measured value |
 |---|---|
@@ -62,7 +70,7 @@ print(run.observable.summary.model_dump(mode="json"))
 | Private catalogue SHA-256 | `a81fc8bbd59614ac84d88373579f9fe0ce0eac8d556d918a0646119f54bcf816` |
 | Private event labels SHA-256 | `5068abd3bedc5b27b5ba4fe375f44b17fbbbe1eb961218af259811c7459de64e` |
 
-## Verification commands and measured outcomes
+## Historical evidence · Verification commands and measured outcomes
 
 | Command | Expected | Measured outcome |
 |---|---|---|
@@ -87,10 +95,4 @@ print(run.observable.summary.model_dump(mode="json"))
 
 - **Synthetic scenario calibration:** Incident patterns, amounts, adjudication delays, and paired counterexamples are deterministic synthetic engineering fixtures and do not establish empirical fraud prevalence or institutional detection performance.
 - **Offline handoff trust boundary:** `validate_phase08_handoff()` detects mixed or tampered Phase 06A/07/08 fixtures inside the trusted offline evaluator; authenticating externally supplied artifacts would require a separate cryptographic trust boundary.
-- **Pending review & ADR:** Independent read-only review of Phase 09 and owner review/acceptance of proposed `ADR-19` in [DECISIONS.md](../decisions/DECISIONS.md) remain open.
 - **Rollback:** No database migrations or lockfile changes were added. Phase 09 can be cleanly reverted by removing `src/geofintrust/simulation/incidents.py`, `tests/test_phase09_incidents.py`, and this report, and restoring `supply_chain/policy.json`, `tools/check_kit.py`, and documentation entries without affecting Phases `00`–`08` or database state.
-
-## Next permitted milestone and owner decision
-
-- **Next planned milestone:** **Phase 10 · Map, timeline and first complete demonstration** (depends on Phases `04`–`09`, awaiting separate explicit owner authorization).
-- **Owner decisions requested:** Review and accept proposed `ADR-19` (Phase 09), decide whether to authorize Phase 10, and indicate whether any Git staging or commit action is desired (no Git operation has been performed).

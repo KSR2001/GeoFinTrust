@@ -246,8 +246,8 @@ class EventLabelRecord(ContractModel):
             raise ValueError("label_window_start cannot exceed label_window_end")
         if not (self.label_window_start <= self.effective_at <= self.label_window_end):
             raise ValueError("effective_at must lie within [label_window_start, label_window_end]")
-        if self.label_available_at < self.effective_at:
-            raise ValueError("label_available_at cannot precede effective_at")
+        if self.label_available_at <= self.label_window_end:
+            raise ValueError("label_available_at must follow label_window_end")
         if len(set(self.threat_labels)) != len(self.threat_labels):
             raise ValueError("threat_labels must not contain duplicates")
         if self.provenance.pair_role == "benign_lookalike":
@@ -320,7 +320,7 @@ class IncidentLabelRecord(ContractModel):
                 raise ValueError("primary_family must appear in threat_labels for controlled incidents")
             if not (self.is_compromised_truth or self.is_fraud_truth):
                 raise ValueError("Controlled incident must set is_compromised_truth or is_fraud_truth")
-        if self.primary_family == "coordinated_accounts" and len(self.subject_refs) < 2:
+        if self.primary_family == "coordinated_accounts" and len(set(self.subject_refs)) < 2:
             raise ValueError("coordinated_accounts incidents require at least two distinct subjects")
         assert_no_secret_fields(self.model_dump())
         return self
@@ -452,9 +452,10 @@ def validate_phase08_handoff(
     if len(obs_by_key) != len(obs_out.observations):
         raise ValueError("Duplicate observation keys in Phase 08 handoff")
     for link in observation_run.truth_links:
-        obs_rec = obs_by_key.get((link.source, link.event_id))
+        obs_rec = obs_by_key.pop((link.source, link.event_id), None)
         if (
             obs_rec is None
+            or obs_rec.tenant_id != observed_phase06.tenant_id
             or obs_rec.tenant_id != link.tenant_id
             or obs_rec.event_type != link.event_type
             or obs_rec.subject_ref != link.subject_ref

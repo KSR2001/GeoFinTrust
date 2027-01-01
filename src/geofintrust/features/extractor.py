@@ -44,6 +44,15 @@ MIN_PHYSICAL_TRAVEL_SEPARATION_METERS = 100.0
 COLD_START_EVENT_THRESHOLD = 3
 
 
+def _is_replay(previous: ObservableRecord | None, event: ObservableRecord) -> bool:
+    """Only an identical record may reuse the same tenant, source and event key."""
+    if previous is None:
+        return False
+    if previous != event:
+        raise ValueError("Conflicting event replay")
+    return True
+
+
 def _event_sort_key(ev: ObservableRecord) -> tuple[datetime, datetime, datetime, str, str]:
     return (ev.occurred_at, ev.available_at, ev.received_at, ev.source, ev.event_id)
 
@@ -398,24 +407,24 @@ class PointInTimeFeatureExtractor:
         assert admitted_target is not None
         target_key = _event_sort_key(admitted_target)
 
-        # Admit only same-tenant, same-subject events that occurred AND were available by
-        # decision_at AND strictly precede target_event in canonical causal order.
-        dedup_prior: dict[tuple[str, str], ObservableRecord] = {}
+        # Check visible replays before filtering causal history. Never compare a delayed
+        # revision with the target until the revision is actually available.
+        visible = {(admitted_target.source, admitted_target.event_id): admitted_target}
+        prior = []
         for item in history_events:
             admitted = boundary.admit(item, strict_temporal=False)
             if admitted is None:
                 continue
-            if admitted.subject_ref != admitted_target.subject_ref:
-                continue
             if not is_visible_at_cutoff(admitted.occurred_at, admitted.available_at, eff_decision_at):
                 continue
-            if admitted.occurred_at > admitted_target.occurred_at:
+            key = (admitted.source, admitted.event_id)
+            if _is_replay(visible.get(key), admitted):
                 continue
-            if _event_sort_key(admitted) >= target_key:
-                continue
-            dedup_prior[(admitted.source, admitted.event_id)] = admitted
+            visible[key] = admitted
+            if admitted.subject_ref == admitted_target.subject_ref and _event_sort_key(admitted) < target_key:
+                prior.append(admitted)
 
-        ordered_prior = sorted(dedup_prior.values(), key=_event_sort_key)
+        ordered_prior = sorted(prior, key=_event_sort_key)
         return _compute_feature_vector(admitted_target, ordered_prior, decision_at=eff_decision_at)
 
     def extract_offline_batch(
@@ -434,10 +443,15 @@ class PointInTimeFeatureExtractor:
         # Group by subject and process in availability/causal order while filtering strictly by
         # both occurred_at <= target.occurred_at AND available_at <= target.available_at (T06)
         by_subject: dict[str, list[ObservableRecord]] = {}
+        unique: dict[tuple[str, str], ObservableRecord] = {}
         for ev in valid:
+            key = (ev.source, ev.event_id)
+            if _is_replay(unique.get(key), ev):
+                continue
+            unique[key] = ev
             by_subject.setdefault(ev.subject_ref, []).append(ev)
 
-        ordered_all = sorted(valid, key=_event_sort_key)
+        ordered_all = sorted(unique.values(), key=_event_sort_key)
         results: list[PointInTimeFeatureVector] = []
         for target in ordered_all:
             results.append(
@@ -456,8 +470,11 @@ class OnlineFeatureReplayState:
 
     def __init__(self, *, tenant_id: str, max_events_per_subject: int = 20_000) -> None:
         self._tenant_id = tenant_id
+        if max_events_per_subject < 1:
+            raise ValueError("History capacity must be positive")
         self._max_events_per_subject = max_events_per_subject
         self._extractor = PointInTimeFeatureExtractor()
+        self._subject_by_key: dict[tuple[str, str], str] = {}
         self._seen_by_subject: dict[str, dict[tuple[str, str], ObservableRecord]] = {}
 
     def ingest_and_extract(self, event: ObservableRecord) -> PointInTimeFeatureVector:
@@ -467,15 +484,18 @@ class OnlineFeatureReplayState:
         )
         admitted = boundary.admit(event, strict_temporal=True)
         assert admitted is not None
-        subj_store = self._seen_by_subject.setdefault(admitted.subject_ref, {})
+        key = (admitted.source, admitted.event_id)
+        subject = self._subject_by_key.get(key, admitted.subject_ref)
+        subj_store = self._seen_by_subject.setdefault(subject, {})
+        replay = _is_replay(subj_store.get(key), admitted)
+        if not replay and len(subj_store) >= self._max_events_per_subject:
+            raise ValueError("History capacity exhausted, restore a complete replay state")
         vec = self._extractor.extract_for_event(
             admitted,
             subj_store.values(),
             tenant_id=self._tenant_id,
             decision_at=admitted.available_at,
         )
-        subj_store[(admitted.source, admitted.event_id)] = admitted
-        if len(subj_store) > self._max_events_per_subject:
-            oldest_key = min(subj_store, key=lambda k: _event_sort_key(subj_store[k]))
-            del subj_store[oldest_key]
+        self._subject_by_key[key] = subject
+        subj_store[key] = admitted
         return vec

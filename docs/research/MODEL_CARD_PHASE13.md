@@ -13,42 +13,81 @@ This model card documents the Phase 13 CPU-only neural sequence models (`NEURAL-
 - **Dataset:** Synthetic Phase 11 release `GFT-SYNTH-P11-DEV-100C-30D` ([Data Card](DATA_CARD_PHASE11.md)) combining synthetic customer/banking/observation/incident streams with licensed public regional NRW geography (`dl-de/zero-2-0`, `ODbL-1.0`, `CC-BY-4.0`).
 - **Observable-only boundary:** Inputs derive exclusively from `PointInTimeFeatureVector` (`feat-1.0`) admitted by `FeatureConsumerBoundary` with zero truth fields, zero future outcomes, and explicit missing/inapplicable masks.
 
-## Dataset manifest, schema, split and seed IDs
+## Corrected training and replay
 
-- **Dataset manifest SHA-256:** `a9f7141433cff2fc9ad843503db18801ca587ec2682c06953fdfe2492dcba89b`
-- **Schemas:** Event contracts `1.0`, features `feat-1.0`, sequence tensors `seq-1.0`, protocol `GFT-BENCH-P12-V1`.
-- **Independent seeds evaluated:** `1301, 1302, 1303` (representative seeds: LSTM `1302`, TCN `1301`).
+Revision 13.1 uses sequences of 32 events and profiles lengths 32 and 64 before the matched training run. Histories use one tenant and subject. Occurrence and availability must both precede or equal the target cutoff. The scaler uses benign training observations. The LSTM uses benign training windows with explicit observation and padding masks. The TCN uses all eligible training labels. Each time step normalizes its own channels to preserve the causal prefix.
 
-## Time cutoffs, missingness and leakage controls
+The default CPU-only run uses three fixed training seeds. The representative run is the median validation average precision with validation F1 and seed as tie breakers. The v2 JSON manifest binds the full inference configuration, scaler, threshold and exact weights. Only artifacts from the corrected implementation can be loaded. The digest checks consistency. Artifact origin requires separate verification.
 
-- **Causal windowing:** Each sequence window ending at event `t` contains strictly `occurred_at <= t.occurred_at AND available_at <= t.available_at` same-tenant, same-subject events, left-padded to `sequence_length = 32` with explicit `valid_mask`.
-- **Missingness preservation:** Continuous and binary fields carry explicit binary presence masks (`1.0` observed, `0.0` missing/inapplicable); LSTM reconstruction loss evaluates strictly over observed non-padded entries.
-- **Leakage safeguards:** Scaler mean/std fit strictly on `train` (excluding purged boundaries, `customer_disjoint_holdout`, and `unseen_scenario_holdout`); LSTM trains strictly on benign `train` windows; thresholds chosen on `validation` only; TCN causal future-perturbation max diff `1.91e-06`.
+### Corrected CPU control measurements
 
-## Model, calibrator, thresholds, training and artifact versions
+The corrected compact replay used the default configuration for all six fits and a separate separable fixture. Both evaluation average precisions and the TCN multilabel mean reached 1.0 on the separable fixture. Its maximum earlier-output change was zero. Weight restoration and modified-payload rejection passed. These checks cover implementation behavior.
 
-- **`NEURAL-LSTM-AE-V1`:** Masked Seq2Seq LSTM Autoencoder (`hidden=32`, `latent=12`, params `19613`, epochs `8`, lr `0.005`, score semantics `unsupervised_anomaly` — NOT a fraud probability). Representative artifact SHA-256 `5d7c7b8f80d322c9`, validation threshold `0.4373`.
-- **`NEURAL-CAUSAL-TCN-V1`:** Residual Causal Dilated TCN (`channels=32`, `kernel=3`, `dilations=[1, 2, 4, 8]`, params `30205`, epochs `10`, lr `0.004`, 6 threat-family heads + overall incident head, score semantics `uncalibrated_probability`, pending Phase 16 calibration). Representative artifact SHA-256 `08365ded2c45b402`, validation threshold `0.9231`.
-- **Safe serialization:** Non-executable JSON float-array manifest (`geofintrust-safe-json-weights-v1`) with SHA-256 verification; roundtrip verified (`True`) and tamper rejected (`True`).
+| Compact run in fixed order | Initial training loss | Final training loss | Final validation loss | Peak process MiB |
+|---|---:|---:|---:|---:|
+| LSTM 1 | 0.923465 | 0.474340 | 0.550819 | 486.67 |
+| LSTM 2 | 0.931570 | 0.445437 | 0.548783 | 486.67 |
+| LSTM 3 | 0.916811 | 0.496144 | 0.563263 | 486.74 |
+| TCN 1 | 1.034139 | 0.000677 | 5.757988 | 486.67 |
+| TCN 2 | 1.181707 | 0.001091 | 5.770548 | 486.67 |
+| TCN 3 | 0.981531 | 0.001409 | 5.419989 | 488.99 |
 
-## Matched baselines, prevalence, metrics and uncertainty
+The compact profile used 365 training targets. At 32 and 64 steps, traced peaks were 10.48 and 20.53 MiB, and the respective LSTM and TCN one-epoch times were 0.128/0.219 and 0.171/0.318 seconds. Timing includes shared-workload variation and provides no service-level guarantee. Replay with `run_phase13_benchmark` on the default compact fixture. The compact test missed all eight positives across all six fits. TCN run 1 generated five false alerts. The 32-step setting stayed fixed for R2c.
 
-- **Separable sanity check:** LSTM AE `PR-AUC = 1.0000` (loss `0.5516 -> 0.0537`), Causal TCN `PR-AUC = 1.0000` (multi-label mean `PR-AUC = 1.0000`, loss `1.5165 -> 0.0029`).
-- **`NEURAL-LSTM-AE-V1` (3-seed mean ± std on `non_train_eval`):** `PR-AUC = 0.0299 ± 0.0028`, `R = 0.1034`, `F1 = 0.0609`, `alerts/1k_benign = 24.60`.
-- **`NEURAL-CAUSAL-TCN-V1` (3-seed mean ± std on `non_train_eval`):** `PR-AUC = 0.7095 ± 0.0070`, `R = 0.3736`, `F1 = 0.5337`, `alerts/1k_benign = 4.04`, representative `Brier = 0.004857`.
-- Matched against `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, and `BASE-TAB-LOGREG-V1` on identical frozen partitions in [MODEL_EVALUATION_REGISTER.md](MODEL_EVALUATION_REGISTER.md) and [PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md).
+### R2c neural duration and inference variability
 
-## Subgroup results, abstention and failure examples
+The [supported comparison](MODEL_EVALUATION_REGISTER.md#r2c-supported-synthetic-comparison) covers 18 sequence fits with validation-only operating points, 32-step histories, 12 LSTM epochs and 14 TCN epochs. Each fit used the same batch size of 32. The runner profiled 512 training targets per fold. One-epoch times are in seconds with LSTM first and TCN second. Times include shared-workload variation.
 
-- Representative subgroup false-challenge rates (`established_vpn_users`, `missing_gps`, `low_history_cold_start`, `valid_travel_without_fraud`, `new_beneficiary_transfers`) and `familiar_device_compromise` recall are documented with explicit denominators in [PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md).
-- Known realistic-data limitations: sparse validation positives (`n = 9` at `100c × 30d`) cause high threshold sensitivity on unseen incident families (`coordinated_accounts`), and single-subject sequence windows cannot observe cross-account mule rings.
+| Fold | 32 steps, seconds | 64 steps, seconds | Neural runner including three runs of each architecture |
+|---|---:|---:|---:|
+| A customer including transfer scoring | 0.15 / 0.30 | 0.23 / 0.43 | 469.5 s |
+| A regional refit | 0.13 / 0.29 | 0.22 / 0.40 | 254.8 s |
+| B customer refit | 0.16 / 0.30 | 0.22 / 0.42 | 447.9 s |
 
-## Generic execution mode, peak application memory, throughput and tail latency
+The A customer LSTM training loops took 29.73–35.99 seconds and TCN loops took 81.99–90.43 seconds. Regional LSTM loops took 11.66–12.97 seconds and TCN loops 33.14–33.57 seconds. In the A customer comparison the representative median model-only inference times were 452 and 473 microseconds per event respectively. Regional values were 330 and 465. Peak process memory and losses above refer to the compact control. The aggregate R2c extract retained profile times, event detections and ranking measures. Use the [replay procedure](EVALUATION.md#replay-of-r2c) for additional diagnostics.
 
-- **Execution mode:** `cpu-only` (`cpu_threads = 2`, `num_workers = 0`, `torch==2.16.0+cpu`, `numpy==2.6.0`).
-- **Training duration & memory (`seq_len = 32`):** LSTM mean fit `5.96 s` (peak RSS `927.8 MiB`, median inference `323.9 us/event`, p95 `430.3 us/event`); TCN mean fit `15.66 s` (peak RSS `927.8 MiB`, median inference `507.6 us/event`, p95 `572.1 us/event`).
-- **Sequence-length profile (`L = 32`, `n = 512`):** build `0.732 s`, LSTM 1-epoch `0.132 s` (warm; `1.018 s` cold init), TCN 1-epoch `0.187 s`, tracemalloc peak `21.01 MiB`, process peak RSS `535.6 MiB`.
-- **Sequence-length profile (`L = 64`, `n = 512`):** build `0.720 s`, LSTM 1-epoch `0.179 s`, TCN 1-epoch `0.306 s`, tracemalloc peak `28.36 MiB`, process peak RSS `596.9 MiB`.
+Across chronological tests, changing only initialization produced TCN recalls of 62.5–66.1% in A customer, 29.8–74.0% in A region and 54.5–58.7% in B customer. On frozen transfer all three TCN runs exceeded the validation workload limit. The reserved coordinated-accounts family has no positive training targets. Calibration lacks positive outcomes after eligibility checks. The corrected scores support synthetic research only.
+
+### Independent R2c fit diagnostics
+
+**2027-01-01 UTC · synthetic CPU-only review.** These measurements come from a fresh run of the [supported comparison](EVALUATION.md#replay-of-r2c). Each number after an architecture name identifies its position in the fixed configuration order. The same initialization order applies across folds. Frozen transfer reuses the A customer fit and has no separate training loss.
+
+The LSTM reconstruction objective combines masked smooth L1 with binary cross-entropy weighted by 0.75. Its initial value covers all eligible benign training windows. The TCN uses positive-class-weighted binary cross-entropy, averaged over active outputs and rows. The overall event output is always active. Family outputs without positive training support receive zero weight. The TCN initial value covers the first 512 eligible targets or the entire training slice when smaller.
+
+The last training value averages minibatch losses during the final epoch. The validation value uses the resulting weights on eligible validation histories. Each architecture has its own objective and scale. Use the three columns to interpret one training run at a time.
+
+| Refit | Run | Initial training loss | Final training loss | Final validation loss |
+|---|---|---:|---:|---:|
+| A customer | LSTM 1 | 0.910706 | 0.327272 | 0.472676 |
+| A customer | LSTM 2 | 0.916871 | 0.314794 | 0.465177 |
+| A customer | LSTM 3 | 0.902917 | 0.338012 | 0.482959 |
+| A customer | TCN 1 | 0.651765 | 0.001362 | 9.827760 |
+| A customer | TCN 2 | 0.772113 | 0.008476 | 11.299335 |
+| A customer | TCN 3 | 0.555839 | 0.004382 | 10.699281 |
+| A region | LSTM 1 | 0.905728 | 0.373993 | 0.497889 |
+| A region | LSTM 2 | 0.911275 | 0.370463 | 0.498707 |
+| A region | LSTM 3 | 0.897980 | 0.387643 | 0.499627 |
+| A region | TCN 1 | 0.651109 | 0.000047 | 6.522230 |
+| A region | TCN 2 | 0.754331 | 0.000052 | 7.208941 |
+| A region | TCN 3 | 0.565669 | 0.000071 | 6.389174 |
+| B customer | LSTM 1 | 0.908700 | 0.319670 | 0.468890 |
+| B customer | LSTM 2 | 0.915360 | 0.329046 | 0.468010 |
+| B customer | LSTM 3 | 0.900613 | 0.343761 | 0.474745 |
+| B customer | TCN 1 | 0.652580 | 0.018968 | 12.079185 |
+| B customer | TCN 2 | 0.768065 | 0.008171 | 14.159358 |
+| B customer | TCN 3 | 0.550473 | 0.002347 | 13.856885 |
+
+All 18 fits reduced their training objective. All nine convolutional fits ended with validation loss above six and training loss below 0.02. On customer A the first convolutional run detected 201 of 304 positive test events. Its 47 false alerts raised workload to 56.34 alerts per thousand benign observations. With the regional split the representative detected 31 of 104 positives and used 20.43 alerts per thousand. The gap between fitting and validation loss warrants caution even when ranking quality is strong. The chronological comparison retains every initialization.
+
+## Validation, test support and failure modes
+
+The [evaluation register](MODEL_EVALUATION_REGISTER.md) records all three runs against the same three baselines. Both models missed all eight compact chronological test positives at their validation-selected thresholds. The larger development split lacked positive validation and test events. Sparse support, unsupported threat families and synthetic prevalence preclude deployment or promotion. Calibration and evaluation of real customers are outside this review.
+
+On chronological testing the synthetic compact fixture contained eight positives across 103 events. All LSTM runs withheld alerts. Two TCN runs withheld alerts and the other challenged five benign events. The higher ranking score of one TCN run did not translate into recovered positives at the selected operating point.
+
+## Resources and review
+
+The compact benchmark profiled both sequence lengths on CPU. The earlier profile, threshold, per-family and subgroup tables in the [Phase 13 report](../delivery/PHASE_13_REPORT.md) describe the superseded revision. Use each corrected run's returned profiles, subgroup supports and incident denominators for its own comparison. No realistic-data advantage has been established.
 
 ## Monitoring, retraining and rollback triggers
 
@@ -56,4 +95,4 @@ This model card documents the Phase 13 CPU-only neural sequence models (`NEURAL-
 
 ## Scope of approval and review date
 
-- **Approval status:** Synthetic research evaluation only (Phase 13, `2026-12-30 UTC`); no live institutional deployment or regulatory mapping authorized. Next review due at Phase 16 selection gate.
+- **Review date:** 2027-01-01 UTC. Independent technical review passed with limitations for synthetic research. Both models remain experimental. The alert budget and regional error rates preclude promotion. See the [review record](../delivery/PHASE_13_REPORT.md#synthetic-research-closure).

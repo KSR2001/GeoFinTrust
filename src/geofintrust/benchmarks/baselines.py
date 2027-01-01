@@ -72,6 +72,16 @@ def _median(values: Sequence[float]) -> float:
     return 0.5 * (ordered[mid - 1] + ordered[mid])
 
 
+def _score_groups(scores: Sequence[float], labels: Sequence[int]):
+    counts: dict[float, list[int]] = {}
+    for score, label in zip(scores, labels, strict=True):
+        group = counts.setdefault(float(score), [0, 0])
+        group[0] += label
+        group[1] += 1
+    for threshold in sorted(counts, reverse=True):
+        yield threshold, *counts[threshold]
+
+
 def compute_pr_auc(scores: Sequence[float], labels: Sequence[int]) -> float:
     """Compute exact step average-precision (PR-AUC) deterministically."""
     if not scores or len(scores) != len(labels):
@@ -79,17 +89,13 @@ def compute_pr_auc(scores: Sequence[float], labels: Sequence[int]) -> float:
     total_pos = sum(1 for y in labels if y == 1)
     if total_pos == 0:
         return 0.0
-    # Deterministic tie-breaking: sort by (-score, label=0 before label=1 is conservative)
-    paired = sorted(zip(scores, labels, strict=True), key=lambda x: (-x[0], x[1]))
-    tp = 0
-    fp = 0
+    # All rows tied at one score enter the precision-recall curve together.
+    tp = seen = 0
     ap = 0.0
-    for _score, y in paired:
-        if y == 1:
-            tp += 1
-            ap += tp / (tp + fp)
-        else:
-            fp += 1
+    for _, positives, size in _score_groups(scores, labels):
+        tp += positives
+        seen += size
+        ap += positives * tp / seen
     return round(ap / total_pos, 6)
 
 
@@ -130,39 +136,25 @@ def select_validation_threshold(
 
     Returns ``(selected_threshold, validation_f1, validation_alerts_per_1000_benign)``.
     """
-    if not scores:
-        return 0.5, 0.0, 0.0
-    unique_scores = sorted({round(s, 6) for s in scores}, reverse=True)
-    candidates = [1.0, *unique_scores]
+    # Scores are bounded by one. Include an explicit no-alert operating
+    # point even when the top score is saturated or validation lacks support.
+    abstain = 1.000001
+    if not scores or not any(labels) or all(labels):
+        return abstain, 0.0, 0.0
 
-    best_under_budget: tuple[float, float, float, float] | None = None
-    fallback_lowest_alerts: tuple[float, float, float, float] | None = None
-
-    for thr in candidates:
-        _tp, _fp, _tn, _fn, _p, rec, f1, alerts_1k = evaluate_threshold(scores, labels, thr)
-        # Fallback tracks lowest alert rate, breaking ties by higher F1 then higher threshold
-        fb_key = (-alerts_1k, f1, rec, thr)
-        if fallback_lowest_alerts is None or fb_key > (
-            -fallback_lowest_alerts[3],
-            fallback_lowest_alerts[1],
-            fallback_lowest_alerts[2],
-            fallback_lowest_alerts[0],
-        ):
-            fallback_lowest_alerts = (thr, f1, rec, alerts_1k)
-
-        if alerts_1k <= max_alerts_per_1000_benign + 1e-9:
-            cand_key = (f1, rec, -alerts_1k, thr)
-            if best_under_budget is None or cand_key > (
-                best_under_budget[1],
-                best_under_budget[2],
-                -best_under_budget[3],
-                best_under_budget[0],
-            ):
-                best_under_budget = (thr, f1, rec, alerts_1k)
-
-    chosen = best_under_budget if best_under_budget is not None else fallback_lowest_alerts
-    assert chosen is not None
-    return round(chosen[0], 6), round(chosen[1], 6), round(chosen[3], 4)
+    best = (0.0, 0.0, 0.0, abstain)
+    positives = sum(labels)
+    benign = len(labels) - positives
+    tp = alerts = 0
+    for threshold, n_pos, n_events in _score_groups(scores, labels):
+        tp += n_pos
+        alerts += n_events
+        rate = alerts * 1000.0 / benign
+        if rate > max_alerts_per_1000_benign + 1e-9:
+            break
+        f1 = 2 * tp / (positives + alerts)
+        best = max(best, (f1, tp / positives, -rate, threshold))
+    return best[3], round(best[0], 6), round(-best[2], 4)
 
 
 # ---------------------------------------------------------------------------
@@ -175,7 +167,7 @@ class DeterministicTravelRuleBaseline:
 
     model_id: str = RULE_BASELINE_MODEL_ID
     variant: str = "adr13-travel-session-rules"
-    implementation_revision: str = "12"
+    implementation_revision: str = "12.1"
     model_family: ModelFamilyKind = "rule"
     score_semantics: ScoreSemantics = "rule_severity"
 
@@ -297,7 +289,7 @@ class RobustMadAnomalyBaseline:
 
     model_id: str = STAT_BASELINE_MODEL_ID
     variant: str = "robust-mad-discrete-nll"
-    implementation_revision: str = "12"
+    implementation_revision: str = "12.1"
     model_family: ModelFamilyKind = "statistical"
     score_semantics: ScoreSemantics = "unsupervised_anomaly"
 
@@ -609,7 +601,7 @@ class TabularLogisticBaseline:
 
     model_id: str = TABULAR_BASELINE_MODEL_ID
     variant: str = "l2-logreg-missingness-masks"
-    implementation_revision: str = "12"
+    implementation_revision: str = "12.1"
     model_family: ModelFamilyKind = "classical"
     score_semantics: ScoreSemantics = "uncalibrated_probability"
 

@@ -17,7 +17,7 @@ def render_dataset_card_markdown(manifest: DatasetReleaseManifest) -> str:
 
     holdout_rows = "\n".join(
         f"| `{h.slice_name}` | {h.subject_count} | {h.event_count} | "
-        f"{h.incident_episode_count} | {h.benign_episode_count} | {h.subject_overlap_with_train} | {h.description} |"
+        f"{h.incident_episode_count} | {h.benign_episode_count} | {h.subject_overlap_with_train if h.subject_overlap_with_train is not None else "unmeasured"} | {h.description} |"
         for h in manifest.holdout_slices
     )
     type_rows = "\n".join(
@@ -49,7 +49,7 @@ def render_dataset_card_markdown(manifest: DatasetReleaseManifest) -> str:
 | Dataset version | `{manifest.dataset_version}` |
 | Contract / Schema version | `{manifest.contract_version}` / v`{manifest.schema_version}` |
 | Source classification | `{manifest.source_classification}` (`synthetic_only = {manifest.synthetic_only}`) |
-| Generation commit | `{manifest.generation_commit}` |
+| Synthetic generator revision | `{manifest.generation_commit}` |
 | Regional geography dataset | `{manifest.geography_dataset_version_id}` |
 | Scale profile | `{cfg.preset}` (`{cfg.total_customers}` synthetic customers across `{cfg.num_shards}` shard(s), `{cfg.num_days}` local days in `{cfg.local_timezone}`) |
 | Observable evaluation stream SHA-256 | `{manifest.observable_stream_sha256}` |
@@ -77,9 +77,14 @@ Note: {prev.prevalence_note}
 | `test` | `{splits.test_start_utc.isoformat()}` → `{splits.test_end_utc.isoformat()}` | {splits.test_days} | {splits.partition_event_counts.get("test", 0)} | {splits.partition_incident_episode_counts.get("test", 0)} |
 | `purged` | Inter-partition `{splits.purge_window_hours}h` purge buffers + boundary-straddling episodes | — | {splits.partition_event_counts.get("purged", 0)} | {splits.partition_incident_episode_counts.get("purged", 0)} |
 
-Label embargo window: `{splits.label_embargo_hours}h` beyond cutoff; retrospective outcomes arriving after a cutoff are strictly excluded from earlier training windows.
+Label embargo window: `{splits.label_embargo_hours}h` after the last available episode event, with adjudication required by each development cutoff. Test labels are retrospective only. Late retrospective outcomes arriving after a cutoff are strictly excluded from earlier training windows.
 
 ## Holdout slices
+
+Customer and geographic experiments require separate fits. Compute row assignments with
+`subject_holdout_indices` on the evaluation-only run. The scenario protocol reserves the full
+history of each participant. A new-seed slice requires another generation run. A placeholder
+with zero rows supplies no measured overlap or model performance.
 
 | Slice | Subjects | Events | Incident episodes | Benign episodes | Train overlap | Description |
 |---|---:|---:|---:|---:|---:|---|

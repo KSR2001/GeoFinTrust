@@ -24,7 +24,7 @@ from geofintrust.benchmarks.protocol import (
 from geofintrust.contracts.common import ContractModel, assert_no_secret_fields
 
 SEQUENCE_SCHEMA_VERSION = "seq-1.0"
-NEURAL_MODEL_REVISION = "13"
+NEURAL_MODEL_REVISION = "13.1"
 
 LSTM_AE_MODEL_ID = "NEURAL-LSTM-AE-V1"
 CAUSAL_TCN_MODEL_ID = "NEURAL-CAUSAL-TCN-V1"
@@ -70,6 +70,10 @@ class SequenceModelConfig(ContractModel):
 
     @model_validator(mode="after")
     def _check_dimensions(self) -> SequenceModelConfig:
+        if not self.seeds or len(self.seeds) > 10 or any(seed < 0 or seed >= 2**32 for seed in self.seeds):
+            raise ValueError("Provide one to ten valid unsigned 32-bit seeds")
+        if not self.tcn_dilations or len(self.tcn_dilations) > 8 or max(self.tcn_dilations) > 64:
+            raise ValueError("Provide one to eight dilations bounded by 64")
         if len(set(self.seeds)) != len(self.seeds):
             raise ValueError("seeds must be distinct")
         if self.lstm_latent_dim >= self.lstm_hidden_dim:
@@ -91,8 +95,8 @@ class SafeTensorSpec(ContractModel):
 class SafeModelArtifact(ContractModel):
     """Verified non-pickle model artifact binding schema, scaler, threshold, and weights digest."""
 
-    artifact_format: Literal["geofintrust-safe-json-weights-v1"] = (
-        "geofintrust-safe-json-weights-v1"
+    artifact_format: Literal["geofintrust-safe-json-weights-v2"] = (
+        "geofintrust-safe-json-weights-v2"
     )
     model_id: str = Field(min_length=3, max_length=64, pattern=r"^[A-Z0-9][A-Z0-9._-]*$")
     implementation_revision: str = Field(default=NEURAL_MODEL_REVISION, min_length=1, max_length=32)
@@ -101,7 +105,7 @@ class SafeModelArtifact(ContractModel):
     sequence_length: int = Field(ge=4, le=64)
     input_dim: int = Field(ge=1)
     score_semantics: Literal["unsupervised_anomaly", "uncalibrated_probability"]
-    selected_threshold: float = Field(ge=0.0, le=1.0)
+    selected_threshold: float = Field(ge=0.0, le=1.000001)
     scaler_means: Annotated[tuple[float, ...], BeforeValidator(_to_tuple)]
     scaler_stds: Annotated[tuple[float, ...], BeforeValidator(_to_tuple)]
     architecture_params: dict[str, Any]
@@ -142,14 +146,16 @@ class SeedRunSummary(ContractModel):
     initial_train_loss: float = Field(ge=0.0)
     final_train_loss: float = Field(ge=0.0)
     final_validation_loss: float = Field(ge=0.0)
-    selected_threshold: float = Field(ge=0.0, le=1.0)
+    selected_threshold: float = Field(ge=0.0, le=1.000001)
     artifact_sha256: Sha256Hex
     median_inference_microseconds_per_event: float = Field(ge=0.0)
     p95_inference_microseconds_per_event: float = Field(ge=0.0)
     validation_metrics: BinaryBenchmarkMetrics
     calibration_metrics: BinaryBenchmarkMetrics
     test_metrics: BinaryBenchmarkMetrics
-    customer_disjoint_metrics: BinaryBenchmarkMetrics
+    customer_disjoint_metrics: BinaryBenchmarkMetrics | None
+    unseen_region_metrics: BinaryBenchmarkMetrics | None = None
+    new_seed_metrics: BinaryBenchmarkMetrics | None = None
     unseen_scenario_metrics: BinaryBenchmarkMetrics
     non_train_eval_metrics: BinaryBenchmarkMetrics
     per_incident_family: Annotated[tuple[PerIncidentFamilyMetric, ...], BeforeValidator(_to_tuple)]
@@ -228,7 +234,7 @@ def render_phase13_model_card_markdown(
         "",
         ("- **Intended use:** Controlled synthetic research comparison of unsupervised recurrent "
         "reconstruction (`NEURAL-LSTM-AE-V1`) versus supervised causal dilated convolution "
-        "(`NEURAL-CAUSAL-TCN-V1`) over matched 32-event point-in-time histories against Phase 12 "
+        "(`NEURAL-CAUSAL-TCN-V1`) over matched causal event point-in-time histories against Phase 12 "
         "rule, statistical, and tabular baselines."),
         "- **Accountable role:** ML Research Owner / Independent Model Reviewer (synthetic phase).",
         ("- **Unsupported uses:** Production payment blocking, autonomous account freezing, "
@@ -257,7 +263,7 @@ def render_phase13_model_card_markdown(
         "",
         ("- **Causal windowing:** Each sequence window ending at event `t` contains strictly "
         "`occurred_at <= t.occurred_at AND available_at <= t.available_at` same-tenant, "
-        "same-subject events, left-padded to `sequence_length = 32` with explicit `valid_mask`."),
+        f"same-subject events, left-padded to `sequence_length = {config.sequence_length}` with explicit `valid_mask`."),
         ("- **Missingness preservation:** Continuous and binary fields carry explicit binary "
         "presence masks (`1.0` observed, `0.0` missing/inapplicable); LSTM reconstruction loss "
         "evaluates strictly over observed non-padded entries."),
@@ -272,16 +278,16 @@ def render_phase13_model_card_markdown(
         f"`latent={config.lstm_latent_dim}`, params `{lstm_summary.parameter_count}`, "
         f"epochs `{config.lstm_epochs}`, lr `{config.lstm_learning_rate}`, score semantics "
         "`unsupervised_anomaly` — NOT a fraud probability). Representative artifact SHA-256 "
-        f"`{rep_lstm.artifact_sha256[:16]}`, validation threshold `{rep_lstm.selected_threshold:.4f}`."),
+        f"`{rep_lstm.artifact_sha256[:16]}`, validation threshold `{rep_lstm.selected_threshold:.6f}`."),
         (f"- **`{CAUSAL_TCN_MODEL_ID}`:** Residual Causal Dilated TCN (`channels={config.tcn_channels}`, "
         f"`kernel={config.tcn_kernel_size}`, `dilations={list(config.tcn_dilations)}`, "
         f"params `{tcn_summary.parameter_count}`, epochs `{config.tcn_epochs}`, "
         f"lr `{config.tcn_learning_rate}`, 6 threat-family heads + overall incident head, score "
         "semantics `uncalibrated_probability`, pending Phase 16 calibration). Representative "
         f"artifact SHA-256 `{rep_tcn.artifact_sha256[:16]}`, validation threshold "
-        f"`{rep_tcn.selected_threshold:.4f}`."),
+        f"`{rep_tcn.selected_threshold:.6f}`."),
         ("- **Safe serialization:** Non-executable JSON float-array manifest "
-        "(`geofintrust-safe-json-weights-v1`) with SHA-256 verification; roundtrip verified "
+        "(`geofintrust-safe-json-weights-v2`) with SHA-256 verification; roundtrip verified "
         f"(`{sanity.safe_artifact_roundtrip_verified}`) and tamper rejected "
         f"(`{sanity.tampered_artifact_rejected}`)."),
         "",
@@ -292,29 +298,25 @@ def render_phase13_model_card_markdown(
         f"Causal TCN `PR-AUC = {sanity.tcn_eval_pr_auc:.4f}` "
         f"(multi-label mean `PR-AUC = {sanity.tcn_multilabel_mean_pr_auc:.4f}`, "
         f"loss `{sanity.tcn_initial_loss:.4f} -> {sanity.tcn_final_loss:.4f}`)."),
-        (f"- **`{LSTM_AE_MODEL_ID}` (3-seed mean ± std on `non_train_eval`):** "
+        (f"- **`{LSTM_AE_MODEL_ID}` ({len(config.seeds)}-seed mean ± std on `non_train_eval`):** "
         f"`PR-AUC = {lstm_summary.mean_non_train_pr_auc:.4f} ± {lstm_summary.std_non_train_pr_auc:.4f}`, "
         f"`R = {lstm_summary.mean_non_train_recall:.4f}`, `F1 = {lstm_summary.mean_non_train_f1:.4f}`, "
         f"`alerts/1k_benign = {lstm_summary.mean_alerts_per_1000_benign:.2f}`."),
-        (f"- **`{CAUSAL_TCN_MODEL_ID}` (3-seed mean ± std on `non_train_eval`):** "
+        (f"- **`{CAUSAL_TCN_MODEL_ID}` ({len(config.seeds)}-seed mean ± std on `non_train_eval`):** "
         f"`PR-AUC = {tcn_summary.mean_non_train_pr_auc:.4f} ± {tcn_summary.std_non_train_pr_auc:.4f}`, "
         f"`R = {tcn_summary.mean_non_train_recall:.4f}`, `F1 = {tcn_summary.mean_non_train_f1:.4f}`, "
         f"`alerts/1k_benign = {tcn_summary.mean_alerts_per_1000_benign:.2f}`, "
         f"representative `Brier = {rep_tcn.non_train_eval_metrics.brier_score}`."),
         ("- Matched against `BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, and "
-        "`BASE-TAB-LOGREG-V1` on identical frozen partitions in "
+        "`BASE-TAB-LOGREG-V1` on matching chronological targets in "
         "[MODEL_EVALUATION_REGISTER.md](MODEL_EVALUATION_REGISTER.md) and "
         "[PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md)."),
         "",
         "## Subgroup results, abstention and failure examples",
         "",
-        ("- Representative subgroup false-challenge rates (`established_vpn_users`, `missing_gps`, "
-        "`low_history_cold_start`, `valid_travel_without_fraud`, `new_beneficiary_transfers`) "
-        "and `familiar_device_compromise` recall are documented with explicit denominators in "
-        "[PHASE_13_REPORT.md](../delivery/PHASE_13_REPORT.md)."),
-        ("- Known realistic-data limitations: sparse validation positives (`n = 9` at `100c × 30d`) "
-        "cause high threshold sensitivity on unseen incident families (`coordinated_accounts`), "
-        "and single-subject sequence windows cannot observe cross-account mule rings."),
+        ("- Review subgroup counts and uncertainty in each run. A selected threshold greater "
+        "than one disables alerts. A validation split missing either class cannot select a threshold."),
+        "- Single-subject windows cannot establish cross-account coordination.",
         "",
         "## Generic execution mode, peak application memory, throughput and tail latency",
         "",
@@ -349,7 +351,7 @@ def render_phase13_model_card_markdown(
             "",
             "## Scope of approval and review date",
             "",
-            ("- **Approval status:** Synthetic research evaluation only (Phase 13, `2026-12-30 UTC`); "
+            ("- **Approval status:** Synthetic research evaluation only (Phase 13). "
             "no live institutional deployment or regulatory mapping authorized. Next review due "
             "at Phase 16 selection gate."),
             "",

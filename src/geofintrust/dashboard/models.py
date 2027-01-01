@@ -292,6 +292,8 @@ class DashboardSnapshotState(ContractModel):
             raise ValueError("Snapshot tenant/case must match embedded CaseResponse")
         if self.case.as_of != self.as_of:
             raise ValueError("Snapshot as_of must match embedded CaseResponse")
+        if any(item.available_at > self.as_of for item in self.timeline_items):
+            raise ValueError("Timeline contains evidence beyond the snapshot cutoff")
         if self.permissions.tenant_id != self.tenant_id:
             raise ValueError("Permissions tenant_id must match snapshot tenant_id")
         assert_no_secret_fields(self.model_dump(mode="json"))
@@ -351,7 +353,21 @@ class DashboardReplayBundle(ContractModel):
         if self.snapshot_1.tenant_id != self.tenant_id or self.snapshot_2.tenant_id != self.tenant_id:
             raise ValueError("Both replay snapshots must belong to the same tenant_id")
         cutoffs = [s.as_of for s in self.slider_steps]
-        if cutoffs != sorted(cutoffs):
+        if any(
+            step.tenant_id != self.tenant_id or step.case_id != self.case_id
+            or step.trace_id != self.trace_id or step.dataset_version_id != self.dataset_version_id
+            for step in self.slider_steps
+        ):
+            raise ValueError("Replay steps must match the bundle scope")
+        if any(step.permissions != self.snapshot_1.permissions for step in self.slider_steps):
+            raise ValueError("All replay steps must use the same verified reader permissions")
+        if self.snapshot_1 not in self.slider_steps or self.slider_steps[-1] != self.snapshot_2:
+            raise ValueError("Replay steps must include both snapshots and end at snapshot_2")
+        if (self.diff.snapshot_1_as_of, self.diff.snapshot_2_as_of) != (
+            self.snapshot_1.as_of, self.snapshot_2.as_of
+        ):
+            raise ValueError("Comparison cutoffs must match the replay snapshots")
+        if cutoffs != sorted(set(cutoffs)):
             raise ValueError("slider_steps must be strictly ordered by as_of")
         assert_no_secret_fields(self.model_dump(mode="json"))
         return self

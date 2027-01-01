@@ -783,6 +783,11 @@ def test_phase09_negative_config_and_label_invariant_rejections(
     with pytest.raises(ValueError, match="disagrees with Phase 06A session truth"):
         simulate_incidents(geo_service, obs06, truth06, banking, bad_obs_run)
 
+    links = obs_run.truth_links
+    duplicate = obs_run.model_copy(update={"truth_links": (links[1], *links[1:])})
+    with pytest.raises(ValueError, match="truth link does not match"):
+        simulate_incidents(geo_service, obs06, truth06, banking, duplicate)
+
     # EventLabelRecord rejects inverted windows, out-of-window effective_at, or benign fraud truth
     sample_lbl = inc_run.catalogue.event_labels[0]
     with pytest.raises(ValueError, match="label_window_start"):
@@ -798,6 +803,10 @@ def test_phase09_negative_config_and_label_invariant_rejections(
                 "label_window_start": sample_lbl.label_window_end.replace(year=2027),
             }
         )
+    with pytest.raises(ValueError, match="label_available_at"):
+        type(sample_lbl).model_validate(
+            {**sample_lbl.model_dump(), "label_available_at": sample_lbl.label_window_end}
+        )
     ben_lbl = next(
         lbl for lbl in inc_run.catalogue.event_labels
         if lbl.provenance.pair_role == "benign_lookalike"
@@ -812,4 +821,4 @@ def test_phase09_negative_config_and_label_invariant_rejections(
     with pytest.raises(ValueError, match="adjudicated_at"):
         type(coord_inc).model_validate({**coord_inc.model_dump(), "adjudicated_at": coord_inc.window_end})
     with pytest.raises(ValueError, match="at least two distinct subjects"):
-        type(coord_inc).model_validate({**coord_inc.model_dump(), "subject_refs": (coord_inc.subject_refs[0],)})
+        type(coord_inc).model_validate({**coord_inc.model_dump(), "subject_refs": (coord_inc.subject_refs[0],) * 2})

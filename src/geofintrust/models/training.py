@@ -30,6 +30,7 @@ from pydantic import Field
 from geofintrust.benchmarks.baselines import compute_pr_auc, select_validation_threshold
 from geofintrust.benchmarks.protocol import (
     BenchmarkProtocolConfig,
+    BinaryBenchmarkMetrics,
     ModelEvaluationRegisterEntry,
     Sha256Hex,
 )
@@ -37,10 +38,11 @@ from geofintrust.benchmarks.runner import (
     _compute_per_incident_family,
     _compute_slice_metrics,
     _compute_subgroups,
+    _evaluation_slices,
     _extract_and_verify_features,
+    _verify_evaluation_releases,
 )
 from geofintrust.contracts.common import ContractModel
-from geofintrust.datasets.models import ChronologicalPartition
 from geofintrust.datasets.release import DatasetReleaseRun
 from geofintrust.features.models import PointInTimeFeatureVector
 from geofintrust.models.contracts import (
@@ -80,6 +82,8 @@ class Phase13RunResult(ContractModel):
     sequence_schema_version: str = SEQUENCE_SCHEMA_VERSION
     dataset_id: str = Field(min_length=3, max_length=64)
     dataset_manifest_sha256: Sha256Hex
+    by_region: bool = False
+    transfer_dataset_id: str | None = None
     protocol: BenchmarkProtocolConfig
     config: SequenceModelConfig
     sanity_check: SanityCheckResult
@@ -90,6 +94,12 @@ class Phase13RunResult(ContractModel):
     representative_tcn_artifact_sha256: Sha256Hex
     register_entries: tuple[ModelEvaluationRegisterEntry, ...]
     result_sha256: Sha256Hex
+
+
+def _supported_ap(metric: BinaryBenchmarkMetrics | None) -> str:
+    if metric is None:
+        return "unmeasured"
+    return f"{metric.pr_auc:.4f}" if metric.has_class_support else "unavailable (one class)"
 
 
 def _canonical_sha256(obj: object) -> str:
@@ -293,7 +303,7 @@ def _train_causal_tcn(
     # Mask out threat heads with zero training positives so loss focuses on observed labels
     active_head_mask = torch.from_numpy(
         np.array(
-            [1.0] + [1.0 if pos_counts[j] > 0 else 0.25 for j in range(1, train_targets.shape[1])],
+            [1.0] + [1.0 if pos_counts[j] > 0 else 0.0 for j in range(1, train_targets.shape[1])],
             dtype=np.float32,
         )
     )
@@ -449,7 +459,8 @@ def run_phase13_sanity_check(config: SequenceModelConfig | None = None) -> Sanit
     x_orig = torch.from_numpy(eval_batch.inputs[:8].copy())
     x_pert = x_orig.clone()
     mid = seq_len // 2
-    x_pert[:, mid:, :] += 9.5  # Large future perturbation on steps [mid..seq_len-1]
+    # A uniform channel shift is canceled by input LayerNorm.
+    x_pert[:, mid:, 0] += 9.5
     with torch.no_grad():
         logits_orig = tcn_m.forward_sequence_logits(x_orig)[:, :mid, :]
         logits_pert = tcn_m.forward_sequence_logits(x_pert)[:, :mid, :]
@@ -521,7 +532,6 @@ def run_phase13_sanity_check(config: SequenceModelConfig | None = None) -> Sanit
 
 
 def _profile_sequence_lengths(
-    all_vecs: Sequence[PointInTimeFeatureVector],
     train_vecs: Sequence[PointInTimeFeatureVector],
     sample_keys: Sequence[tuple[str, str, str]],
     sample_targets: np.ndarray,
@@ -532,6 +542,7 @@ def _profile_sequence_lengths(
     """Profile window construction, memory, and 1-epoch CPU duration before scaling length."""
     profiles: list[SequenceLengthProfile] = []
     n_sub = min(len(sample_keys), 512)
+    benign_vectors = [vec for vec, y in zip(train_vecs, sample_targets, strict=True) if y[0] == 0]
     sub_keys = sample_keys[:n_sub]
     sub_y = sample_targets[:n_sub]
 
@@ -539,8 +550,10 @@ def _profile_sequence_lengths(
         tracemalloc.start()
         t_build0 = time.perf_counter()
         builder = SequenceWindowBuilder(sequence_length=seq_len)
-        builder.fit_scaler(train_vecs)
-        batch = builder.build_windows(all_vecs, sub_keys)
+        builder.fit_scaler(benign_vectors)
+        batch = builder.build_windows(train_vecs, sub_keys)
+        benign_keys = [key for key, y in zip(sub_keys, sub_y, strict=True) if y[0] == 0]
+        benign_batch = builder.build_windows(benign_vectors, benign_keys)
         build_s = time.perf_counter() - t_build0
         _cur, build_peak_b = tracemalloc.get_traced_memory()
         tracemalloc.stop()
@@ -551,7 +564,7 @@ def _profile_sequence_lengths(
         )
         t_l0 = time.perf_counter()
         _, _, _, _, _, _, lstm_peak_mib = _train_lstm_ae(
-            batch, batch, config=prof_cfg, seed=config.seeds[0]
+            benign_batch, benign_batch, config=prof_cfg, seed=config.seeds[0]
         )
         lstm_1ep = time.perf_counter() - t_l0
 
@@ -582,12 +595,16 @@ def run_phase13_benchmark(
     protocol: BenchmarkProtocolConfig | None = None,
     *,
     profile_lengths: Sequence[int] = (32, 64),
+    by_region: bool = False,
+    new_population: DatasetReleaseRun | None = None,
 ) -> Phase13RunResult:
     """Execute Phase 13 sanity check, length profiling, and 3-seed CPU neural benchmark."""
     cfg = config or SequenceModelConfig()
+    _verify_evaluation_releases(dataset_run, new_population)
     proto = protocol or BenchmarkProtocolConfig()
     manifest = dataset_run.manifest
-    pm = dataset_run.private_manifest
+    holdout = "unseen_region_holdout" if by_region else "customer_disjoint_holdout"
+    transfer_id = new_population.manifest.dataset_id if new_population is not None else None
 
     # 1. Known separable sanity check + causality + safe artifact roundtrip
     sanity = run_phase13_sanity_check(cfg)
@@ -599,10 +616,7 @@ def run_phase13_benchmark(
     if not parity_ok or not t06_ok:
         raise RuntimeError("Feature parity / T06 verification failed prior to Phase 13 training")
 
-    # 3. Build evaluation-only partition & multi-label maps (identical to Phase 12 splits)
-    partition_by_key: dict[tuple[str, str, str], ChronologicalPartition] = {
-        (t, s, eid): part for t, s, eid, part in dataset_run.event_partition_assignments
-    }
+    # 3. Keep retrospective targets and subject assignment in the evaluation layer.
     threat_index = {name: i for i, name in enumerate(THREAT_LABEL_ORDER)}
     multilabel_by_key: dict[tuple[str, str, str], list[float]] = {}
     for lbl in dataset_run.event_labels:
@@ -614,13 +628,6 @@ def run_phase13_benchmark(
                 if th in threat_index:
                     row_y[1 + threat_index[th]] = 1.0
 
-    customer_holdout_set = set(pm.customer_holdout_subjects)
-    unseen_scen_event_keys = {
-        (inc.tenant_id, eid)
-        for inc in dataset_run.incident_labels
-        if inc.provenance.evaluation_split == "unseen_holdout"
-        for eid in inc.event_ids
-    }
     familiar_device_inc_keys = {
         (inc.tenant_id, eid)
         for inc in dataset_run.incident_labels
@@ -634,61 +641,21 @@ def run_phase13_benchmark(
         for eid in inc.event_ids
     }
 
-    ordered_keys = sorted(
-        feat_map,
-        key=lambda k: (feat_map[k].occurred_at, feat_map[k].available_at, k[0], k[1], k[2]),
+    slices = _evaluation_slices(
+        dataset_run, feat_map, by_region=by_region, new_population=new_population
     )
-    all_vecs = [feat_map[k] for k in ordered_keys]
-
-    slices: dict[str, list[tuple[tuple[str, str, str], PointInTimeFeatureVector, int, str]]] = {
-        "train": [],
-        "validation": [],
-        "calibration": [],
-        "test": [],
-        "customer_disjoint_holdout": [],
-        "unseen_scenario_holdout": [],
-        "non_train_eval": [],
-    }
-    for key in ordered_keys:
-        vec = feat_map[key]
-        part = partition_by_key.get(key, "purged")
-        if part == "purged":
-            continue
-        label = 1 if key in multilabel_by_key else 0
-        comp_subj = f"{vec.tenant_id}:{vec.subject_ref}"
-        in_cd = comp_subj in customer_holdout_set
-        in_us = (vec.tenant_id, vec.event_id) in unseen_scen_event_keys
-        row = (key, vec, label, comp_subj)
-
-        if in_cd:
-            slices["customer_disjoint_holdout"].append(row)
-        if in_us:
-            slices["unseen_scenario_holdout"].append(row)
-
-        if part == "train" and not in_cd and not in_us:
-            slices["train"].append(row)
-        elif part == "validation" and not in_cd and not in_us:
-            slices["validation"].append(row)
-            slices["non_train_eval"].append(row)
-        elif part == "calibration" and not in_cd and not in_us:
-            slices["calibration"].append(row)
-            slices["non_train_eval"].append(row)
-        elif part == "test" and not in_cd and not in_us:
-            slices["test"].append(row)
-            slices["non_train_eval"].append(row)
-        else:
-            slices["non_train_eval"].append(row)
+    all_vecs = sorted(
+        feat_map.values(), key=lambda v: (v.occurred_at, v.available_at, v.tenant_id, v.source, v.event_id)
+    )
 
     train_rows = slices["train"]
     train_vecs = [r[1] for r in train_rows]
     benign_train_keys = [r[0] for r in train_rows if r[2] == 0]
     train_keys = [r[0] for r in train_rows]
 
-    val_rows = slices["validation"]
-    if not any(r[2] == 1 for r in val_rows) and any(r[2] == 1 for r in slices["calibration"]):
-        val_select_rows = val_rows + slices["calibration"]
-    else:
-        val_select_rows = val_rows
+    if not benign_train_keys or not any(r[2] for r in train_rows):
+        raise ValueError("Both classes are required for sequence model training")
+    val_select_rows = slices["validation"]
 
     def _targets_for(rows: Sequence[tuple[tuple[str, str, str], PointInTimeFeatureVector, int, str]]) -> np.ndarray:
         out = np.zeros((len(rows), 1 + len(THREAT_LABEL_ORDER)), dtype=np.float32)
@@ -703,7 +670,6 @@ def run_phase13_benchmark(
 
     # 4. Profile sequence length (32 vs 64) memory and 1-epoch duration
     length_profiles = _profile_sequence_lengths(
-        all_vecs,
         train_vecs,
         train_keys,
         train_y,
@@ -713,23 +679,26 @@ def run_phase13_benchmark(
 
     # 5. Build causal sequence windows at config.sequence_length (default 32)
     builder = SequenceWindowBuilder(sequence_length=cfg.sequence_length)
-    builder.fit_scaler(train_vecs)
-    benign_train_batch = builder.build_windows(all_vecs, benign_train_keys)
-    train_batch = builder.build_windows(all_vecs, train_keys)
-    val_select_batch = builder.build_windows(all_vecs, [r[0] for r in val_select_rows])
+    # Fit the shared scaler on benign training observations. Only the
+    # supervised model gets the complete set of training windows.
+    benign_vecs = [r[1] for r in train_rows if r[2] == 0]
+    builder.fit_scaler(benign_vecs)
+    benign_train_batch = builder.build_windows(benign_vecs, benign_train_keys)
+    train_batch = builder.build_windows(train_vecs, train_keys)
 
     slice_batches = {
         name: builder.build_windows(all_vecs, [r[0] for r in rows])
         for name, rows in slices.items()
         if name != "train"
     }
+    val_select_batch = slice_batches["validation"]
     non_train_rows = slices["non_train_eval"]
     non_train_vecs = [r[1] for r in non_train_rows]
     non_train_labels = [r[2] for r in non_train_rows]
     non_train_event_keys = {(v.tenant_id, v.event_id) for v in non_train_vecs}
     non_train_y = _targets_for(non_train_rows)
 
-    # 6. Execute 3-seed training and evaluation for both models
+    # 6. Execute multi-seed training and evaluation for both models
     lstm_runs: list[SeedRunSummary] = []
     tcn_runs: list[SeedRunSummary] = []
     lstm_artifacts: dict[int, SafeModelArtifact] = {}
@@ -756,7 +725,7 @@ def run_phase13_benchmark(
             architecture_params={
                 "hidden_dim": cfg.lstm_hidden_dim,
                 "latent_dim": cfg.lstm_latent_dim,
-                "loss_scale": round(l_scale, 6),
+                "loss_scale": l_scale,
                 "seed": seed,
             },
         )
@@ -803,7 +772,11 @@ def run_phase13_benchmark(
         _, l_val_m = _eval_lstm_slice("validation", base_salt + 1)
         _, l_cal_m = _eval_lstm_slice("calibration", base_salt + 2)
         _, l_test_m = _eval_lstm_slice("test", base_salt + 3)
-        _, l_cd_m = _eval_lstm_slice("customer_disjoint_holdout", base_salt + 4)
+        _, l_cd_m = _eval_lstm_slice(holdout, base_salt + 4)
+        l_transfer = (
+            _eval_lstm_slice("new_seed_holdout", base_salt + 7)[-1]
+            if new_population is not None else None
+        )
         _, l_us_m = _eval_lstm_slice("unseen_scenario_holdout", base_salt + 5)
         l_nt_sc, l_nt_m = _eval_lstm_slice("non_train_eval", base_salt + 6)
 
@@ -828,7 +801,9 @@ def run_phase13_benchmark(
                 validation_metrics=l_val_m,
                 calibration_metrics=l_cal_m,
                 test_metrics=l_test_m,
-                customer_disjoint_metrics=l_cd_m,
+                customer_disjoint_metrics=None if by_region else l_cd_m,
+                unseen_region_metrics=l_cd_m if by_region else None,
+                new_seed_metrics=l_transfer,
                 unseen_scenario_metrics=l_us_m,
                 non_train_eval_metrics=l_nt_m,
                 per_incident_family=_compute_per_incident_family(
@@ -909,7 +884,11 @@ def run_phase13_benchmark(
         _, _, t_val_m = _eval_tcn_slice("validation", t_salt + 1)
         _, _, t_cal_m = _eval_tcn_slice("calibration", t_salt + 2)
         _, _, t_test_m = _eval_tcn_slice("test", t_salt + 3)
-        _, _, t_cd_m = _eval_tcn_slice("customer_disjoint_holdout", t_salt + 4)
+        _, _, t_cd_m = _eval_tcn_slice(holdout, t_salt + 4)
+        t_transfer = (
+            _eval_tcn_slice("new_seed_holdout", t_salt + 7)[-1]
+            if new_population is not None else None
+        )
         _, _, t_us_m = _eval_tcn_slice("unseen_scenario_holdout", t_salt + 5)
         t_nt_sc, t_nt_probs, t_nt_m = _eval_tcn_slice("non_train_eval", t_salt + 6)
 
@@ -917,7 +896,7 @@ def run_phase13_benchmark(
         for j, th_name in enumerate(THREAT_LABEL_ORDER):
             y_col = [int(v) for v in non_train_y[:, 1 + j].tolist()]
             per_threat_ap[th_name] = (
-                compute_pr_auc(t_nt_probs[:, 1 + j].tolist(), y_col) if sum(y_col) > 0 else None
+                compute_pr_auc(t_nt_probs[:, 1 + j].tolist(), y_col) if sum(y_col) > 0 and train_y[:, 1 + j].any() else None
             )
 
         t_score_by_ev = {
@@ -941,7 +920,9 @@ def run_phase13_benchmark(
                 validation_metrics=t_val_m,
                 calibration_metrics=t_cal_m,
                 test_metrics=t_test_m,
-                customer_disjoint_metrics=t_cd_m,
+                customer_disjoint_metrics=None if by_region else t_cd_m,
+                unseen_region_metrics=t_cd_m if by_region else None,
+                new_seed_metrics=t_transfer,
                 unseen_scenario_metrics=t_us_m,
                 non_train_eval_metrics=t_nt_m,
                 per_incident_family=_compute_per_incident_family(
@@ -997,13 +978,13 @@ def run_phase13_benchmark(
 
     lstm_agg = _aggregate(
         LSTM_AE_MODEL_ID,
-        "masked-seq2seq-lstm-ae-l32",
+        f"masked-seq2seq-lstm-ae-l{cfg.sequence_length}",
         "unsupervised_anomaly",
         lstm_runs,
     )
     tcn_agg = _aggregate(
         CAUSAL_TCN_MODEL_ID,
-        "residual-causal-dilated-tcn-multilabel-l32",
+        f"residual-causal-dilated-tcn-multilabel-l{cfg.sequence_length}",
         "uncalibrated_probability",
         tcn_runs,
     )
@@ -1026,14 +1007,14 @@ def run_phase13_benchmark(
             ),
             implementation_status=(
                 f"Implemented (rev {NEURAL_MODEL_REVISION}, params={lstm_agg.parameter_count}, "
-                f"seq_len={cfg.sequence_length}, 3 seeds={list(cfg.seeds)}); "
-                f"rep seed {rep_lstm.seed} thr={rep_lstm.selected_threshold:.4f}"
+                f"seq_len={cfg.sequence_length}, {len(cfg.seeds)} seeds={list(cfg.seeds)}); "
+                f"rep seed {rep_lstm.seed} thr={rep_lstm.selected_threshold:.6f}"
             ),
             dataset_and_split_references=(
                 f"Dataset `{manifest.dataset_id}` v{manifest.dataset_version} "
                 f"(manifest `{manifest.manifest_sha256[:12]}`); benign train={len(benign_train_keys)}, "
                 f"val={len(slices['validation'])}, test={len(slices['test'])}, "
-                f"cust_holdout={len(slices['customer_disjoint_holdout'])}, "
+                f"{holdout}={len(slices[holdout])}, transfer={transfer_id}, "
                 f"unseen_scen={len(slices['unseen_scenario_holdout'])}; T06={t06_ok}."
             ),
             experiment_references=(
@@ -1042,15 +1023,16 @@ def run_phase13_benchmark(
                 f"rep_artifact=`{rep_lstm.artifact_sha256[:12]}`."
             ),
             evaluation_metrics=(
-                f"Sanity PR-AUC={sanity.lstm_eval_pr_auc:.4f}; 3-seed non-train eval "
+                f"Sanity PR-AUC={sanity.lstm_eval_pr_auc:.4f}; {len(cfg.seeds)}-seed held-out eval "
                 f"(n={rep_lstm.non_train_eval_metrics.total_events}, pos={rep_lstm.non_train_eval_metrics.positive_events}): "
                 f"PR-AUC={lstm_agg.mean_non_train_pr_auc:.4f}±{lstm_agg.std_non_train_pr_auc:.4f}, "
                 f"R={lstm_agg.mean_non_train_recall:.4f}, F1={lstm_agg.mean_non_train_f1:.4f}, "
                 f"alerts/1k_benign={lstm_agg.mean_alerts_per_1000_benign:.2f}, Brier=N/A "
                 "(unsupervised anomaly); rep Test PR-AUC="
-                f"{rep_lstm.test_metrics.pr_auc:.4f}, Cust-disjoint PR-AUC="
-                f"{rep_lstm.customer_disjoint_metrics.pr_auc:.4f}, Unseen-scen PR-AUC="
-                f"{rep_lstm.unseen_scenario_metrics.pr_auc:.4f}."
+                f"{_supported_ap(rep_lstm.test_metrics)}, {holdout} PR-AUC="
+                f"{_supported_ap(rep_lstm.unseen_region_metrics if by_region else rep_lstm.customer_disjoint_metrics)}, Unseen-scen PR-AUC="
+                f"{_supported_ap(rep_lstm.unseen_scenario_metrics)}. "
+                f"Frozen transfer AP={_supported_ap(rep_lstm.new_seed_metrics)}."
             ),
             comparison_baseline=(
                 "`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1` "
@@ -1058,7 +1040,7 @@ def run_phase13_benchmark(
             ),
             disposition="Evaluated with limitations",
             evaluation_outcome=(
-                "Evaluated across 3 independent seeds on synthetic Phase 11 release under "
+                f"Evaluated across {len(cfg.seeds)} independent seeds on synthetic Phase 11 release under "
                 "frozen Phase 12 protocol (Reviewer role: Research Reviewer, Phase 13)."
             ),
             known_limitations=(
@@ -1072,7 +1054,7 @@ def run_phase13_benchmark(
                 "no superiority claim is made."
             ),
             reproducibility_status=(
-                f"Deterministic CPU-only PyTorch 2.16.0+cpu replay across seeds {list(cfg.seeds)}; "
+                f"Deterministic CPU-only PyTorch replay across seeds {list(cfg.seeds)}; "
                 f"non-pickle SafeModelArtifact SHA-256 `{rep_lstm.artifact_sha256}`."
             ),
             figures_and_tables="docs/delivery/PHASE_13_REPORT.md & docs/research/MODEL_CARD_PHASE13.md",
@@ -1091,13 +1073,13 @@ def run_phase13_benchmark(
             implementation_status=(
                 f"Implemented (rev {NEURAL_MODEL_REVISION}, params={tcn_agg.parameter_count}, "
                 f"seq_len={cfg.sequence_length}, dilations={list(cfg.tcn_dilations)}, "
-                f"3 seeds={list(cfg.seeds)}); rep seed {rep_tcn.seed} thr={rep_tcn.selected_threshold:.4f}"
+                f"{len(cfg.seeds)} seeds={list(cfg.seeds)}); rep seed {rep_tcn.seed} thr={rep_tcn.selected_threshold:.6f}"
             ),
             dataset_and_split_references=(
                 f"Dataset `{manifest.dataset_id}` v{manifest.dataset_version} "
                 f"(manifest `{manifest.manifest_sha256[:12]}`); train={len(train_rows)}, "
                 f"val={len(slices['validation'])}, test={len(slices['test'])}, "
-                f"cust_holdout={len(slices['customer_disjoint_holdout'])}, "
+                f"{holdout}={len(slices[holdout])}, transfer={transfer_id}, "
                 f"unseen_scen={len(slices['unseen_scenario_holdout'])}; "
                 f"T06={t06_ok}, causal_diff={sanity.tcn_causal_invariance_max_diff:.2e}."
             ),
@@ -1108,15 +1090,16 @@ def run_phase13_benchmark(
             ),
             evaluation_metrics=(
                 f"Sanity PR-AUC={sanity.tcn_eval_pr_auc:.4f} (multi-label mean "
-                f"{sanity.tcn_multilabel_mean_pr_auc:.4f}); 3-seed non-train eval "
+                f"{sanity.tcn_multilabel_mean_pr_auc:.4f}); {len(cfg.seeds)}-seed held-out eval "
                 f"(n={rep_tcn.non_train_eval_metrics.total_events}, pos={rep_tcn.non_train_eval_metrics.positive_events}): "
                 f"PR-AUC={tcn_agg.mean_non_train_pr_auc:.4f}±{tcn_agg.std_non_train_pr_auc:.4f}, "
                 f"R={tcn_agg.mean_non_train_recall:.4f}, F1={tcn_agg.mean_non_train_f1:.4f}, "
                 f"alerts/1k_benign={tcn_agg.mean_alerts_per_1000_benign:.2f}, rep Brier="
                 f"{rep_tcn.non_train_eval_metrics.brier_score}; rep Test PR-AUC="
-                f"{rep_tcn.test_metrics.pr_auc:.4f}, Cust-disjoint PR-AUC="
-                f"{rep_tcn.customer_disjoint_metrics.pr_auc:.4f}, Unseen-scen PR-AUC="
-                f"{rep_tcn.unseen_scenario_metrics.pr_auc:.4f}."
+                f"{_supported_ap(rep_tcn.test_metrics)}, {holdout} PR-AUC="
+                f"{_supported_ap(rep_tcn.unseen_region_metrics if by_region else rep_tcn.customer_disjoint_metrics)}, Unseen-scen PR-AUC="
+                f"{_supported_ap(rep_tcn.unseen_scenario_metrics)}. "
+                f"Frozen transfer AP={_supported_ap(rep_tcn.new_seed_metrics)}."
             ),
             comparison_baseline=(
                 "`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, "
@@ -1124,21 +1107,20 @@ def run_phase13_benchmark(
             ),
             disposition="Evaluated with limitations",
             evaluation_outcome=(
-                "Evaluated across 3 independent seeds on synthetic Phase 11 release under "
+                f"Evaluated across {len(cfg.seeds)} independent seeds on synthetic Phase 11 release under "
                 "frozen Phase 12 protocol (Reviewer role: Research Reviewer, Phase 13)."
             ),
             known_limitations=(
                 "Strictly synthetic benchmark; probabilities are uncalibrated pending Phase 16 "
-                "calibration; sparse validation positives (n=9 at 100c×30d) cause threshold "
-                "variance; single-subject windows cannot detect cross-account coordinated topologies."
+                "calibration. Sparse validation slices may disable alerts. "
+                "Single-subject windows lack cross-account coordinated context."
             ),
             negative_results=(
-                "Supervised multi-label TCN cannot generalize reliably to unseen threat families "
-                "absent from training (`coordinated_accounts` holdout) at a sparse validation "
-                "threshold and shows seed-to-seed variance under limited positive support."
+                "The coordinated-accounts family has no positive training targets. "
+                "Inspect missed events and false alerts at the validation cutoff in each run."
             ),
             reproducibility_status=(
-                f"Deterministic CPU-only PyTorch 2.16.0+cpu replay across seeds {list(cfg.seeds)}; "
+                f"Deterministic CPU-only PyTorch replay across seeds {list(cfg.seeds)}; "
                 f"non-pickle SafeModelArtifact SHA-256 `{rep_tcn.artifact_sha256}`."
             ),
             figures_and_tables="docs/delivery/PHASE_13_REPORT.md & docs/research/MODEL_CARD_PHASE13.md",
@@ -1147,6 +1129,8 @@ def run_phase13_benchmark(
 
     digest_payload = {
         "dataset_id": manifest.dataset_id,
+        "subject_holdout": holdout,
+        "transfer_manifest": new_population.manifest.manifest_sha256 if new_population else None,
         "dataset_manifest_sha256": manifest.manifest_sha256,
         "protocol_id": proto.protocol_id,
         "seeds": list(cfg.seeds),
@@ -1159,6 +1143,8 @@ def run_phase13_benchmark(
     return Phase13RunResult(
         dataset_id=manifest.dataset_id,
         dataset_manifest_sha256=manifest.manifest_sha256,
+        by_region=by_region,
+        transfer_dataset_id=transfer_id,
         protocol=proto,
         config=cfg,
         sanity_check=sanity,

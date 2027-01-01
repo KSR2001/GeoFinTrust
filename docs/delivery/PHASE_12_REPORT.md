@@ -1,5 +1,35 @@
 # Phase 12 completion report — Point-in-time features and benchmark protocol
 
+> **2027-01-01 UTC · Passed with limitations for synthetic research.** The owner accepted ADR-22 and the applicable amendments. The [synthetic research closure](PHASE_13_REPORT.md#synthetic-research-closure) records the independent technical review and supersedes earlier open gates.
+
+> **Review correction · 2026-12-31 UTC.** The three corrected baselines ran. The earlier development run lacked positives. R2c records supported validation and test results. [Review evidence and limitations](PHASE_13_REPORT.md#corrective-review-of-phases-09-through-13) supersede earlier acceptance claims and affected measurements below. The original run description is retained for comparison.
+
+## Independent feature and benchmark review
+
+On 2027-01-01 UTC independent synthetic checks reproduced all seven fixture vectors across online and offline paths. Identical replay was idempotent. A conflicting revision visible one microsecond later left the earlier result unchanged. At the exact availability boundary the direct path rejected both orderings. Refusal preserved the accepted online state. Both benchmark entry points rejected mixed release components. The [review record](PHASE_13_REPORT.md#synthetic-research-closure) covers the registered comparison and its limits.
+
+## Supported replay R2c
+
+The historical development release failed the class-support gate. The [support amendments](../research/EVALUATION.md#prospective-synthetic-replay-r2) document the follow-up attempts, and the [data card](../research/DATA_CARD_PHASE11.md#r2c-synthetic-populations-and-measured-support) gives eligible subject and event counts. All three default comparator fits completed separately for A-customer, A-region and B-customer. The A-customer comparators also scored B's final window after freezing the validation selections. Offline/streaming agreement and future invariance passed on both synthetic releases. Fold isolation regression checks cover replay with and without transfer, rejection of reused populations and agreement with the release's regional indices.
+
+The travel baseline recovered 129/304 positive events with 35 false alerts on A-customer, 42/104 with 12 false alerts on A-region and 113/288 with 30 false alerts on B-customer. These correspond to 37.3, 31.5 and 32.8 total alerts per thousand benign events. On the regional reservation it recovered 535/1,444 with 503 false alerts. The robust MAD comparator missed more incidents while generating substantially fewer false alerts there, with 190/1,444 and 77 false alerts. On transfer the logistic comparator generated 419 alerts among 8,364 benign and 912 positive targets. This exceeds the validation budget with 50.096 alerts per thousand benign events.
+
+R2c protocol 1.1 uses step average precision. The [model register](../research/MODEL_EVALUATION_REGISTER.md#r2c-supported-synthetic-comparison) records all three baselines with denominators, intervals, threshold outcomes and family counts. The earlier metrics below are historical. The remaining limitations include synthetic prevalence, single-pair chronological coverage and unverified external applicability.
+
+### Release-guarded replay
+
+On 2027-01-01 UTC independent research QA reran the three fixed baselines in all three refits. All nine chronological baseline rows and all three frozen transfer rows reproduced to displayed precision. See the [reported comparison](PHASE_13_REPORT.md#review-of-the-reported-comparison). The [model register](../research/MODEL_EVALUATION_REGISTER.md#r2c-supported-synthetic-comparison) includes episode counts and benign alert denominators on the supported synthetic populations. The T06 result concerns temporal accuracy. The operating point can exceed the validation workload on another population.
+
+## T06 conflicting replay correction
+
+**2026-12-31 UTC · research engineering · synthetic observable fixture · feature schema 1.0.** The single-target extractor previously used the last copy of an event in the input list. Two visible authentication records had the same event key and disagreed on whether verification was fresh. Reversing their order changed the resulting features. The new regression reproduced the failure before correction.
+
+The direct extractor now checks the admitted target and all visible records for conflicting copies of the same tenant, source and event key before choosing same-subject causal history. Exact replays are idempotent. Batch and online ingestion use the same conflict rule. Online replay also rejects moving one event key to a different subject before writing history. A delayed version remains excluded until it is visible. The tests cover both input orders, a target collision, cross-subject reassignment, state integrity after rejection, exact repeats, capacity and delayed visibility.
+
+Reproduce with `python -B -m pytest -p no:cacheprovider -q tests/test_phase12_features_benchmarks.py`. The repaired feature paths ran with the regional refit and frozen external scoring fixtures. Existing R2c results remain historical evidence. This replay correction changes rejection of ambiguous input. The R2c training experiment was outside this verification run. Review ADR-22 with benchmark 1.1 and this replay condition.
+
+The focused dashboard and feature rerun passed 14 tests. The strict rerun on 2026-12-31 passed all 208 tests with no skips, including delayed observations, baseline parity, transfer and causal window regressions. The [verification record](PHASE_10_REPORT.md#final-verification-after-the-dashboard-and-feature-corrections) includes failures before correction, the terminated attempt and the actual commands. The research reviewer still needs to challenge the replay policy independently. Keep the baseline results scoped to synthetic research and retain the transfer workload finding.
+
 ## Metadata
 
 - **Phase:** Phase 12 · Point-in-time features and benchmark protocol (`T06`, `T25` foundation)
@@ -26,7 +56,7 @@
    - `tests/test_phase12_features_benchmarks.py` (4 comprehensive test functions covering `T06`, offline/online replay parity, ADR-13/T04 missingness invariants, deterministic benchmark execution with denominators/CIs/subgroups, `T25` duplicate-ID rejection, `FeatureConsumerBoundary` rejection, and static AST import guards).
    - Published [docs/research/MODEL_EVALUATION_REGISTER.md](../research/MODEL_EVALUATION_REGISTER.md), updated [docs/research/EVALUATION.md](../research/EVALUATION.md), proposed `ADR-22` in [docs/decisions/DECISIONS.md](../decisions/DECISIONS.md), updated `supply_chain/policy.json`, `tools/check_kit.py`, `GeoFinTrust-Full-Plan.md`, `PROJECT_STATUS.md`, and `README.md`.
 
-## Measured synthetic benchmark evidence (`GFT-SYNTH-P11-DEV-100C-30D`)
+## Historical evidence · Synthetic benchmark (`GFT-SYNTH-P11-DEV-100C-30D`)
 
 Measured deterministically on `cpu-only` (`dataset build = 9.96 s`, `benchmark run = 12.58 s`; manifest SHA-256 `77e1ca5982f72526d904f0907c0c6fe09f9ed8b8f45fc92ddf558005277c6a31`, result SHA-256 `d4ad88cacce27f7e2db13fa9640cafd952663105ed08862cdfb24ebc2e698790`). All `12,338` observable events featurized with `offline_online_parity_verified = True` and `t06_future_invariance_verified = True`.
 
@@ -62,7 +92,7 @@ Measured deterministically on `cpu-only` (`dataset build = 9.96 s`, `benchmark r
 | `valid_travel_without_fraud` | `7` (`0` / `7`) | `0.0000` (N/A) / N/A | `0.2857` (`2/7`, N/A) / N/A | `0.0000` (N/A) / N/A |
 | `new_beneficiary_transfers` | `631` (`29` / `602`) | `0.0615` `[0.0417, 0.0796]` / `0.3793` | `0.0183` `[0.0068, 0.0315]` / `0.4138` | `0.0066` `[0.0000, 0.0194]` / `0.2069` |
 
-## Verification commands and actual outcomes
+## Historical evidence · Verification commands and actual outcomes
 
 - `.venv/bin/ruff check --no-cache src migrations tests tools/check_supply_chain.py` -> **PASS** (`All checks passed!`)
 - `GFT_REQUIRE_LIVE_DB=1 .venv/bin/python -B -m pytest -p no:cacheprovider -q tests` -> **PASS** (`196 passed in 173.97s`, `0 failed`, `0 skipped`; includes `4/4` Phase 12 tests covering `T06`, offline/online replay parity, ADR-13/T04 missingness invariants, deterministic benchmark execution with denominators & 95% bootstrap CIs, `T25` duplicate-ID rejection, `FeatureConsumerBoundary` rejection, and static AST import guards)
@@ -79,4 +109,3 @@ Measured deterministically on `cpu-only` (`dataset build = 9.96 s`, `benchmark r
 3. **Marginal unsupervised false challenges (`BASE-STAT-ROBUST-MAD-V1`):** Fitting independent marginal tails on benign train histories yielded `28.57%` (`2/7`) false challenges on `valid_travel_without_fraud` and `0.96%` (`6/624`) on `established_vpn_users`.
 4. **Heuristic false challenges on new payees (`BASE-RULE-TRAVEL-V1`):** Deterministic rules kept VPN and valid-travel false challenges at `0.0000`, but challenged `6.15%` (`37/602`) of legitimate `new_beneficiary_transfers`.
 5. **Unpopulated non-train family slice at `100c × 30d`:** All `identity_compromise` replicates fell in `train` at `100c × 30d`; larger multi-shard releases are required for non-train `identity_compromise` denominators.
-6. **Pending owner decisions:** Proposed `ADR-19`, `ADR-20`, `ADR-21`, and `ADR-22` await owner review; Phase 13+ neural models and any deferred research packages remain unstarted pending explicit authorization.

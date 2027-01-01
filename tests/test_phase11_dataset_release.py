@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import ast
 import json
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,7 @@ from geofintrust.datasets import (
     render_dataset_card_markdown,
 )
 from geofintrust.datasets.release import (
+    DatasetReleaseRun,
     build_dataset_release,
     verify_dataset_regeneration,
     verify_written_partitions,
@@ -55,6 +57,20 @@ def compact_release(geo_service: GeographyService):
 # ---------------------------------------------------------------------------
 # 1. Regeneration determinism, ledger reconciliation, quality & prevalence
 # ---------------------------------------------------------------------------
+
+def test_phase11_holdout_rejects_replaced_release_components(compact_release) -> None:
+    pm = compact_release.private_manifest
+    altered = pm.model_copy(update={"customer_holdout_subjects": ()})
+    assert pm.customer_holdout_subjects
+    for changes in (
+        {"private_manifest": altered},
+        {"event_partition_assignments": compact_release.event_partition_assignments[::-1]},
+        {"later_outcomes": ()},
+        {"research_balanced_events": ()},
+    ):
+        with pytest.raises(ValueError, match="Evaluation inputs"):
+            compact_release.model_copy(update=changes).subject_holdout_indices()
+
 
 def test_phase11_regeneration_ledger_reconciliation_and_quality_distributions(
     geo_service: GeographyService,
@@ -109,11 +125,28 @@ def test_phase11_regeneration_ledger_reconciliation_and_quality_distributions(
 # 2. Zero customer overlap, zero future info in train, purge & embargo
 # ---------------------------------------------------------------------------
 
+def _assert_subject_folds(release: DatasetReleaseRun) -> None:
+    pm = release.private_manifest
+    scenarios = set(pm.scenario_holdout_subjects)
+    keys = [(ev.tenant_id, ev.subject_ref) for ev in release.observable_events]
+    for by_region in (False, True):
+        reserved = set(pm.unseen_region_subjects if by_region else pm.customer_holdout_subjects)
+        excluded = reserved | scenarios
+        train, held = release.subject_holdout_indices(by_region=by_region)
+        assert train and held
+        assert {keys[i] for i in train}.isdisjoint({keys[i] for i in held})
+        for i in train:
+            assert release.event_partition_assignments[i][3] == "train"
+            assert ":".join(keys[i]) not in excluded
+        for i in held:
+            assert release.event_partition_assignments[i][3] != "purged"
+            assert ":".join(keys[i]) in reserved
+
+
 def test_phase11_zero_customer_overlap_zero_future_in_train_and_atomic_incidents(
     compact_release,
 ) -> None:
     m = compact_release.manifest
-    pm = compact_release.private_manifest
     splits = m.chronological_splits
     audit = m.leakage_audit
 
@@ -154,14 +187,21 @@ def test_phase11_zero_customer_overlap_zero_future_in_train_and_atomic_incidents
         }
         assert len(parts) == 1
 
-    # Independently verify zero customer identity overlap in customer holdout
-    all_subjects = {f"{ev.tenant_id}:{ev.subject_ref}" for ev in compact_release.observable_events}
-    holdout_set = set(pm.customer_holdout_subjects)
-    train_subj_set = all_subjects - holdout_set
-    assert holdout_set and train_subj_set
-    assert holdout_set.isdisjoint(train_subj_set)
+    cutoffs = {
+        "train": splits.train_end_utc,
+        "validation": splits.validation_end_utc,
+        "calibration": splits.calibration_end_utc,
+    }
+    for label in compact_release.event_labels:
+        part = part_by_key[label.tenant_id, label.source, label.event_id]
+        if part in cutoffs:
+            assert label.label_available_at <= cutoffs[part]
+            assert label.effective_at + timedelta(hours=splits.label_embargo_hours) <= cutoffs[part]
 
-    # All four holdout slices documented with zero overlap
+    # Verify live assignments independently of the manifest's overlap counts.
+    _assert_subject_folds(compact_release)
+
+    # Separate measured subject-disjoint folds from the pending new-seed protocol.
     slices_by_name = {h.slice_name: h for h in m.holdout_slices}
     assert set(slices_by_name) == {
         "customer_disjoint_holdout",
@@ -171,6 +211,9 @@ def test_phase11_zero_customer_overlap_zero_future_in_train_and_atomic_incidents
     }
     assert slices_by_name["customer_disjoint_holdout"].subject_overlap_with_train == 0
     assert slices_by_name["unseen_scenario_holdout"].incident_episode_count >= 1
+    assert slices_by_name["unseen_scenario_holdout"].subject_overlap_with_train == 0
+    assert slices_by_name["unseen_region_holdout"].subject_overlap_with_train == 0
+    assert slices_by_name["new_seed_holdout"].subject_overlap_with_train is None
 
 
 # ---------------------------------------------------------------------------
@@ -196,10 +239,13 @@ def test_phase11_multi_shard_scaling_new_seed_holdout_and_full_preset_geometry(
     assert run_2s.manifest.quality_report.duplicate_or_conflicting_keys == 0
     assert run_2s.manifest.quality_report.distinct_composite_subjects == 16
     assert run_2s.manifest.leakage_audit.all_checks_passed is True
+    _assert_subject_folds(run_2s)
 
     # Independent new-seed holdout replicate has disjoint event keys and distinct stream digest
     cfg_new_seed = cfg_2s.model_copy(update={"seed_offset": 100})
     run_new_seed = build_dataset_release(geo_service, cfg_new_seed, generation_commit="p11-2shard")
+    assert "seed_offset" not in run_new_seed.manifest.model_dump()["config_summary"]
+    assert run_new_seed.private_manifest.seed_offset == 100
     assert run_new_seed.manifest.observable_stream_sha256 != run_2s.manifest.observable_stream_sha256
     keys_a = {(e.tenant_id, e.source, e.event_id) for e in run_2s.observable_events}
     keys_b = {(e.tenant_id, e.source, e.event_id) for e in run_new_seed.observable_events}
@@ -207,6 +253,14 @@ def test_phase11_multi_shard_scaling_new_seed_holdout_and_full_preset_geometry(
 
     # Full 1,000-customer / 90-day preset matches EVALUATION.md 54 / 12 / 9 / 15 day split geometry
     full_cfg = DatasetReleaseConfig.from_preset("full_1000c_90d")
+    with pytest.raises(ValueError, match="Unknown release preset"):
+        DatasetReleaseConfig.from_preset("invalid")  # type: ignore[arg-type]
+    # R2c uses independent shards while preserving the overall release budget.
+    assert DatasetReleaseConfig(num_shards=48, customers_per_shard=16).total_customers == 768
+    with pytest.raises(ValueError):
+        DatasetReleaseConfig(num_shards=49, customers_per_shard=16)
+    with pytest.raises(ValueError, match="2,000"):
+        DatasetReleaseConfig(num_shards=48, customers_per_shard=42)
     assert full_cfg.total_customers == 1_000
     assert full_cfg.num_shards == 10
     assert full_cfg.customers_per_shard == 100
@@ -247,6 +301,9 @@ def test_phase11_disk_partitions_determinism_tamper_rejection_and_data_card(
         p.sha256 for p in run_b.private_manifest.private_partitions
     ]
     assert verify_written_partitions(dir_a, run_a.manifest) is True
+    with pytest.raises(ValueError, match="fresh"):
+        build_dataset_release(geo_service, cfg, output_dir=dir_a)
+    assert verify_written_partitions(dir_a, run_a.manifest)
 
     # Observable directory contains zero private seed/truth/label filenames
     obs_names = {p.name for p in (dir_a / "observable").iterdir()}
@@ -256,6 +313,39 @@ def test_phase11_disk_partitions_determinism_tamper_rejection_and_data_card(
         "manifest.json",
         "DATA_CARD.md",
     }
+
+    with pytest.raises(ValueError, match="integrity"):
+        verify_written_partitions(
+            dir_a, run_a.manifest.model_copy(update={"observable_partitions": ()})
+        )
+
+    observable = dir_a / "observable"
+    manifest_file = observable / "manifest.json"
+    original_manifest = manifest_file.read_bytes()
+    manifest_file.write_bytes(b'{"dataset_id":"SYNTHETIC-EXTRA",' + original_manifest[1:])
+    assert json.loads(manifest_file.read_bytes()) == json.loads(original_manifest)
+    with pytest.raises(ValueError, match="Written manifest"):
+        verify_written_partitions(dir_a, run_a.manifest)
+    manifest_file.write_bytes(original_manifest)
+    extra = observable / "unexpected.jsonl.gz"
+    extra.write_bytes(b"synthetic extra data")
+    with pytest.raises(ValueError, match="directory contents"):
+        verify_written_partitions(dir_a, run_a.manifest)
+    extra.unlink()
+    card = observable / "DATA_CARD.md"
+    original_card = card.read_bytes()
+    card.write_text("Wrong synthetic release", encoding="utf-8")
+    with pytest.raises(ValueError, match="dataset card"):
+        verify_written_partitions(dir_a, run_a.manifest)
+    card.unlink()
+    with pytest.raises(ValueError, match="directory contents"):
+        verify_written_partitions(dir_a, run_a.manifest)
+    card.symlink_to(dir_b / "observable" / "DATA_CARD.md")
+    with pytest.raises(ValueError, match="regular observable"):
+        verify_written_partitions(dir_a, run_a.manifest)
+    card.unlink()
+    card.write_bytes(original_card)
+    assert verify_written_partitions(dir_a, run_a.manifest)
 
     # Tampering with a written partition is detected immediately
     tampered_path = dir_a / run_a.manifest.observable_partitions[0].relative_path

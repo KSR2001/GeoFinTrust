@@ -157,6 +157,8 @@ class SequenceWindowBuilder:
     """Fits train-only continuous feature scaling and builds causal L-step history windows."""
 
     def __init__(self, *, sequence_length: int = 32) -> None:
+        if not 4 <= sequence_length <= 64:
+            raise ValueError("Sequence length must be between 4 and 64")
         self.sequence_length = sequence_length
         self.means: tuple[float, ...] = (0.0,) * NUM_CONTINUOUS
         self.stds: tuple[float, ...] = (1.0,) * NUM_CONTINUOUS
@@ -217,6 +219,10 @@ class SequenceWindowBuilder:
 
         for vec in all_vectors:
             key = (vec.tenant_id, vec.source, vec.event_id)
+            if vec.decision_at != vec.available_at:
+                raise ValueError("Sequence windows require availability-time features")
+            if key in vec_by_key:
+                raise ValueError("Duplicate event in sequence history")
             vec_by_key[key] = vec
             by_subject[(vec.tenant_id, vec.subject_ref)].append(vec)
             c_raw, c_mask = _extract_raw_continuous(vec)

@@ -10,6 +10,8 @@
     baseMap: null,
     caseQueue: [],
     replayBundle: null,
+    readerSnapshot: null,
+    requestId: 0,
     minimalExport: null,
     stepIndex: 0,
     selectedEvidenceId: null,
@@ -27,11 +29,16 @@
     },
   };
 
-  document.addEventListener("securitypolicyviolation", function () {
+  document.addEventListener("securitypolicyviolation", function (event) {
     state.cspViolations += 1;
-    const el = document.getElementById("gft-offline-status");
+    const el = document.getElementById("gft-policy-status");
     if (el) {
-      el.textContent = "CSP Violations: " + state.cspViolations;
+      const directive = event.effectiveDirective;
+      const blocked = directive === "style-src-elem" && event.blockedURI === "inline"
+        ? "Inline style blocked"
+        : "Resource blocked";
+      el.hidden = false;
+      el.textContent = blocked + " · " + directive + " · Total: " + state.cspViolations;
     }
   });
 
@@ -115,15 +122,32 @@
   }
 
   function activeSnapshot() {
-    if (!state.replayBundle || !state.replayBundle.slider_steps) return null;
+    if (!state.replayBundle) return state.readerSnapshot;
     const steps = state.replayBundle.slider_steps;
     const idx = Math.max(0, Math.min(state.stepIndex, steps.length - 1));
     return steps[idx];
   }
 
-  function formatEur(minor, currency) {
+  // The UTC contract accepts six fractional digits. Date.parse truncates to milliseconds.
+  function cutoffKey(value) {
+    if (typeof value !== "string") return null;
+    const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,6}))?(?:Z|\+00:00)$/.exec(value);
+    if (!match) return null;
+    const second = new Date(match[1] + "Z");
+    if (!Number.isFinite(second.getTime()) || second.toISOString().slice(0, 19) !== match[1]) return null;
+    return match[1] + "." + (match[2] || "").padEnd(6, "0");
+  }
+
+  function formatAmount(minor, currency) {
     if (minor === null || minor === undefined) return "—";
-    return (minor / 100.0).toFixed(2) + " " + (currency || "EUR");
+    if (!currency) return "—";
+    if (currency === "JPY") return String(minor) + " JPY";
+    return Math.floor(minor / 100) + "." + String(minor % 100).padStart(2, "0") + " " + currency;
+  }
+
+  function formatFinding(value) {
+    if (value === null || value === undefined) return "Unknown";
+    return value ? "Yes" : "No";
   }
 
   function updateViewBox() {
@@ -137,28 +161,41 @@
   }
 
   function renderCaseQueue() {
+    if (state.loggedOut) return;
     const box = document.getElementById("gft-case-list");
     if (!box) return;
     clearEl(box);
     const sortSel = document.getElementById("gft-case-sort");
     const sortBy = sortSel ? sortSel.value : "time";
-    const sorted = state.caseQueue.slice().sort(function (a, b) {
+    const current = activeSnapshot();
+    const cutoff = current && cutoffKey(current.as_of);
+    const latest = new Map();
+    state.caseQueue.forEach(function (item) {
+      const rowTime = cutoffKey(item.as_of);
+      if (!rowTime) return;
+      if (state.replayBundle && (!cutoff || rowTime > cutoff)) return;
+      const previous = latest.get(item.case_id);
+      if (!previous || rowTime > cutoffKey(previous.as_of)) latest.set(item.case_id, item);
+    });
+    if (state.replayBundle && sortSel) sortSel.disabled = latest.size < 2;
+    const sorted = Array.from(latest.values()).sort(function (a, b) {
       if (sortBy === "severity") return b.severity_rank - a.severity_rank;
       if (sortBy === "evidence_quality") return a.evidence_quality_rank - b.evidence_quality_rank;
-      return String(b.latest_event_at || "").localeCompare(String(a.latest_event_at || ""));
+      return (cutoffKey(b.latest_event_at) || "").localeCompare(cutoffKey(a.latest_event_at) || "");
     });
     if (!sorted.length) {
-      box.appendChild(h("div", { class: "gft-status-box" }, "No cases loaded in view state."));
+      box.appendChild(h("div", { class: "gft-status-box" }, current ? "No cases available at this cutoff." : "No cases in the authorized queue."));
       return;
     }
     sorted.forEach(function (c) {
-      const active = state.replayBundle && state.replayBundle.case_id === c.case_id;
-      const btn = h("button", {
-        type: "button",
-        class: "gft-btn",
-        role: "listitem",
-        "aria-pressed": active ? "true" : "false",
-      });
+      const active = current && current.case_id === c.case_id;
+      const row = h("div", { role: "listitem" });
+      const btn = h(state.replayBundle ? "div" : "button", { class: "gft-btn" });
+      if (active) btn.setAttribute("aria-current", "true");
+      if (!state.replayBundle) {
+        btn.type = "button";
+        btn.addEventListener("click", function () { openReaderCase(c); });
+      }
       btn.appendChild(h("div", null, c.case_id + " · " + c.severity.toUpperCase()));
       btn.appendChild(
         h(
@@ -167,7 +204,8 @@
           "Transfer: " + c.transfer_status + " · Quality: " + c.evidence_quality + " · Gaps: " + c.unresolved_gap_count
         )
       );
-      box.appendChild(btn);
+      row.appendChild(btn);
+      box.appendChild(row);
     });
   }
 
@@ -456,20 +494,20 @@
         h(
           "div",
           { class: "gft-transfer-box" },
-          "Transfer status: " +
+          "Case transfer summary · Status: " +
             ts.status +
             " · Intent: " +
             (ts.intent_ref || "—") +
             " · Amount: " +
-            formatEur(ts.amount_minor, ts.currency) +
+            formatAmount(ts.amount_minor, ts.currency) +
             " · Payee: " +
             (ts.beneficiary_ref || "—") +
             " · New payee: " +
-            String(ts.new_beneficiary) +
+            formatFinding(ts.new_beneficiary) +
             " · Binding consistent: " +
-            String(ts.intent_binding_consistent) +
+            formatFinding(ts.intent_binding_consistent) +
             " · Verification matched: " +
-            String(ts.verification_matched)
+            formatFinding(ts.verification_matched)
         )
       );
     }
@@ -496,6 +534,8 @@
     const infBox = document.getElementById("gft-inference-sources-box");
 
     if (!snap) return;
+    document.getElementById("gft-export-preview-wrap").hidden = true;
+    document.getElementById("gft-export-preview").textContent = "";
 
     if (slider && state.replayBundle) {
       slider.max = String(Math.max(0, state.replayBundle.slider_steps.length - 1));
@@ -511,12 +551,16 @@
     if (permBox) {
       clearEl(permBox);
       const p = snap.permissions;
-      permBox.appendChild(h("div", null, "Principal: " + p.principal_id + " (" + p.role_scope + ")"));
+      permBox.appendChild(h("div", null, "Verified role: " + p.role_scope));
       permBox.appendChild(h("div", null, "Tenant: " + p.tenant_id + " · Purpose: " + p.purpose));
       permBox.appendChild(h("div", null, "Read cases: yes · Export minimal: yes · Eval truth: denied · Actions: none"));
     }
 
     if (diffBox && state.replayBundle) {
+      clearEl(diffBox);
+      diffBox.textContent = "Comparison available at Snapshot 2.";
+    }
+    if (diffBox && state.replayBundle && snap.as_of === state.replayBundle.snapshot_2.as_of) {
       clearEl(diffBox);
       const d = state.replayBundle.diff;
       diffBox.appendChild(
@@ -558,6 +602,7 @@
       });
     }
 
+    renderSelectedEvent(snap);
     if (evList) {
       clearEl(evList);
       snap.timeline_items.forEach(function (item) {
@@ -570,7 +615,9 @@
           "data-evidence-id": item.evidence_id,
         });
         const top = h("div", null, item.evidence_id + " · " + item.event_type);
-        if (item.is_transfer_event) top.appendChild(h("span", { class: "gft-pill gft-pill-transfer" }, "TRANSFER"));
+        if (item.is_transfer_event) {
+          top.appendChild(h("span", { class: "gft-pill gft-pill-transfer" }, formatAmount(item.amount_minor, item.currency)));
+        }
         if (item.is_late_arriving_receipt) top.appendChild(h("span", { class: "gft-pill gft-pill-late" }, "LATE RECEIPT"));
         btn.appendChild(top);
         btn.appendChild(
@@ -586,8 +633,15 @@
         });
         evList.appendChild(btn);
       });
+      // Keep the selection visible without moving the surrounding page on replay.
+      const selected = evList.querySelector('[aria-selected="true"]');
+      if (selected) {
+        const bounds = evList.getBoundingClientRect();
+        const row = selected.getBoundingClientRect();
+        if (row.top < bounds.top) evList.scrollTop += row.top - bounds.top;
+        else if (row.bottom > bounds.bottom) evList.scrollTop += row.bottom - bounds.bottom;
+      }
     }
-    renderSelectedEvent(snap);
 
     if (vpnBox) {
       clearEl(vpnBox);
@@ -664,11 +718,32 @@
   function clearViewStateOnLogout() {
     stopPlayback();
     state.loggedOut = true;
+    state.baseMap = null;
+    state.stepIndex = 0;
+    const slider = document.getElementById("gft-time-slider");
+    if (slider) {
+      slider.value = "0";
+      slider.max = "0";
+    }
+    const embedded = document.getElementById("gft-embedded-dashboard");
+    if (embedded) embedded.remove();
+    document.querySelectorAll("button, input, select").forEach(function (control) {
+      control.disabled = true;
+    });
     state.caseQueue = [];
     state.replayBundle = null;
+    state.readerSnapshot = null;
     state.minimalExport = null;
     state.selectedEvidenceId = null;
     [
+      "gft-map-meta",
+      "gft-case-title",
+      "gft-cutoff-display",
+      "gft-diff-summary-box",
+      "gft-international-inset",
+      "gft-vpn-context-box",
+      "gft-missing-geo-box",
+      "gft-runbook-box",
       "gft-case-list",
       "gft-event-list",
       "gft-controls-list",
@@ -692,12 +767,12 @@
     document.body.setAttribute("data-gft-logged-out", "true");
   }
 
-  function triggerMinimalExport() {
-    const snap = activeSnapshot();
-    if (!snap || state.loggedOut) return;
-    const payload = state.minimalExport || {
+  function offlineExport(snap) {
+    const receipt = state.minimalExport;
+    return receipt && receipt.as_of === snap.as_of ? receipt : {
       mode: "synthetic",
       case_id: snap.case_id,
+      trace_id: snap.trace_id,
       tenant_id: snap.tenant_id,
       as_of: snap.as_of,
       evidence_ids: snap.timeline_items.map(function (t) {
@@ -710,6 +785,37 @@
       action_status: "none",
       state_sha256: snap.state_sha256,
     };
+  }
+
+  function casePath(item, operation) {
+    return "cases/" + encodeURIComponent(item.case_id) + "/" + operation + "?as_of=" + encodeURIComponent(item.as_of);
+  }
+
+  function matchesCutoff(payload, item) {
+    const expected = cutoffKey(item.as_of);
+    return expected !== null && payload.case_id === item.case_id &&
+      typeof item.trace_id === "string" && payload.trace_id === item.trace_id &&
+      cutoffKey(payload.as_of) === expected;
+  }
+
+  async function triggerMinimalExport() {
+    const snap = activeSnapshot();
+    if (!snap || state.loggedOut) return;
+    const requestId = state.requestId;
+    let payload;
+    try {
+      payload = state.replayBundle ? offlineExport(snap) : await getLocalJson(casePath(snap, "export"));
+      if (state.loggedOut || requestId !== state.requestId || snap !== activeSnapshot()) return;
+      if (!matchesCutoff(payload, snap) || payload.tenant_id !== snap.tenant_id) {
+        throw new Error("Export scope mismatch");
+      }
+    } catch {
+      if (!state.loggedOut && requestId === state.requestId) {
+        clearViewStateOnLogout();
+        document.getElementById("gft-permissions-box").textContent = "Export unavailable. View cleared. Reload to retry.";
+      }
+      return;
+    }
     const text = JSON.stringify(payload, null, 2);
     const wrap = document.getElementById("gft-export-preview-wrap");
     const pre = document.getElementById("gft-export-preview");
@@ -834,6 +940,103 @@
     if (logoutBtn) logoutBtn.addEventListener("click", clearViewStateOnLogout);
   }
 
+  function setCaseStatus(scope, message) {
+    document.getElementById("gft-permissions-box").textContent = scope;
+    document.getElementById("gft-case-title").textContent = "Case Inspector";
+    document.getElementById("gft-selected-event-box").textContent = message;
+    document.getElementById("gft-cutoff-display").textContent = "No case selected";
+    document.getElementById("gft-diff-summary-box").textContent = "Open a two-cutoff replay to compare snapshots.";
+    ["gft-vpn-context-box", "gft-missing-geo-box", "gft-runbook-box"].forEach(function (id) {
+      document.getElementById(id).textContent = "No case evidence loaded.";
+    });
+  }
+
+  async function getLocalJson(path) {
+    const controller = new AbortController();
+    const timeout = setTimeout(function () { controller.abort(); }, 15000);
+    try {
+      const res = await fetch("/v1/dashboard/" + path, {
+        credentials: "same-origin", cache: "no-store", redirect: "error", signal: controller.signal,
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      return await res.json();
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function showReaderError(error) {
+    if (state.loggedOut) return;
+    state.caseQueue = [];
+    state.readerSnapshot = null;
+    const message = {
+      "401": "Reader access required. Open this view through the authorized reader service.",
+      "403": "Access denied. This view requires the reader role.",
+      "404": "Case unavailable for this reader.",
+    }[error.message] || "Case service unavailable. Retry by reloading this page.";
+    setCaseStatus(message, "No case evidence loaded.");
+    document.getElementById("gft-case-list").textContent = "Case queue unavailable.";
+    document.getElementById("gft-case-sort").disabled = true;
+  }
+
+  async function openReaderCase(item) {
+    if (state.loggedOut || state.replayBundle) return;
+    const path = casePath(item, "snapshot");
+    const requestId = ++state.requestId;
+    try {
+      const snap = await getLocalJson(path);
+      if (state.loggedOut || requestId !== state.requestId) return;
+      if (!matchesCutoff(snap, item)) {
+        throw new Error("Snapshot mismatch");
+      }
+      state.readerSnapshot = snap;
+      document.getElementById("btn-export-case").disabled = false;
+      state.selectedEvidenceId = null;
+      renderSnapshot();
+      document.getElementById("gft-diff-summary-box").textContent = "Single snapshot at the queue cutoff.";
+    } catch (error) {
+      if (state.loggedOut || requestId !== state.requestId) return;
+      clearViewStateOnLogout();
+      document.getElementById("gft-permissions-box").textContent = "Case access unavailable. View cleared. Reload to retry.";
+    }
+  }
+
+  async function loadReaderQueue() {
+    try {
+      const result = await getLocalJson("cases");
+      if (state.loggedOut) return;
+      if (!Array.isArray(result.cases) || !result.cases.every(function (item) {
+        return item && typeof item.case_id === "string" && typeof item.trace_id === "string" &&
+          cutoffKey(item.as_of) !== null;
+      })) throw new Error("Invalid queue");
+      state.caseQueue = result.cases;
+      document.getElementById("gft-case-sort").disabled = result.cases.length < 2;
+      setCaseStatus("Reader access verified. Read-only case queue.", "Choose a case from the queue.");
+      renderCaseQueue();
+    } catch (error) {
+      showReaderError(error);
+    }
+  }
+
+  async function loadReferenceMap() {
+    try {
+      const map = await getLocalJson("map-base");
+      if (state.loggedOut) return;
+      if (!map || !map.coverage_bbox) throw new Error("Missing map context");
+      state.baseMap = map;
+      renderMap(activeSnapshot());
+    } catch {
+      if (state.loggedOut) return;
+      state.baseMap = null;
+      clearEl(document.getElementById("gft-map-svg"));
+      document.getElementById("gft-map-meta").textContent = "Local map unavailable.";
+      document.getElementById("gft-attribution-bar").textContent = "No geographic layers loaded.";
+      document.querySelectorAll(".gft-layer-toggles input, .gft-map-toolbar button").forEach(function (control) {
+        control.disabled = true;
+      });
+    }
+  }
+
   function bootstrap() {
     wireControls();
     const embedded = document.getElementById("gft-embedded-dashboard");
@@ -854,15 +1057,13 @@
       return;
     }
 
-    fetch("/v1/dashboard/map-base", { credentials: "same-origin" })
-      .then(function (res) {
-        return res.json();
-      })
-      .then(function (bm) {
-        state.baseMap = bm;
-        renderMap(null);
-        document.body.setAttribute("data-gft-dashboard-ready", "true");
-      });
+    // The HTTP shell never manufactures or stores a reader credential.
+    document.querySelectorAll(".gft-replay-controls button, #gft-time-slider, #btn-export-case").forEach(function (control) {
+      control.disabled = true;
+    });
+    Promise.all([loadReaderQueue(), loadReferenceMap()]).then(function () {
+      if (!state.loggedOut) document.body.setAttribute("data-gft-dashboard-ready", "true");
+    });
   }
 
   if (document.readyState === "loading") {

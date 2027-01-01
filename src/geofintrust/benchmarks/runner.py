@@ -49,7 +49,6 @@ from geofintrust.benchmarks.protocol import (
     SubgroupMetric,
 )
 from geofintrust.contracts.common import ContractModel
-from geofintrust.datasets.models import ChronologicalPartition
 from geofintrust.datasets.release import DatasetObservableEvent, DatasetReleaseRun
 from geofintrust.features.extractor import (
     OnlineFeatureReplayState,
@@ -77,6 +76,8 @@ class BenchmarkRunResult(ContractModel):
     protocol: BenchmarkProtocolConfig
     dataset_id: str = Field(min_length=3, max_length=64)
     dataset_manifest_sha256: Sha256Hex
+    by_region: bool = False
+    transfer_dataset_id: str | None = None
     total_events_featurized: int = Field(ge=0)
     offline_online_parity_verified: bool
     t06_future_invariance_verified: bool
@@ -87,6 +88,8 @@ class BenchmarkRunResult(ContractModel):
     calibration_event_count: int = Field(ge=0)
     test_event_count: int = Field(ge=0)
     customer_disjoint_event_count: int = Field(ge=0)
+    unseen_region_event_count: int = Field(ge=0)
+    new_seed_event_count: int = Field(ge=0)
     unseen_scenario_event_count: int = Field(ge=0)
     baselines: tuple[BaselineEvaluationSummary, ...]
     evaluation_register: ModelEvaluationRegister
@@ -120,7 +123,7 @@ def _bootstrap_binary_cis(
     sampling_unit: str,
 ) -> tuple[BootstrapInterval | None, BootstrapInterval | None, BootstrapInterval | None]:
     """Cluster-bootstrap precision, recall, and PR-AUC by composite_subject."""
-    if not scores:
+    if not scores or not any(labels) or all(labels):
         return None, None, None
     by_subj: dict[str, list[int]] = defaultdict(list)
     for idx, subj in enumerate(subjects):
@@ -143,37 +146,27 @@ def _bootstrap_binary_cis(
             for idx in by_subj[s]:
                 b_scores.append(scores[idx])
                 b_labels.append(labels[idx])
-        _tp, _fp, _tn, _fn, p, r, _f1, _a1k = evaluate_threshold(b_scores, b_labels, threshold)
-        precs.append(p)
-        recs.append(r)
-        pr_aucs.append(compute_pr_auc(b_scores, b_labels))
+        b_tp, b_fp, b_tn, b_fn, p, r, _f1, _a1k = evaluate_threshold(b_scores, b_labels, threshold)
+        if b_tp + b_fp:
+            precs.append(p)
+        if b_tp + b_fn:
+            recs.append(r)
+        if b_tp + b_fn and b_tn + b_fp:
+            pr_aucs.append(compute_pr_auc(b_scores, b_labels))
 
-    precs.sort()
-    recs.sort()
-    pr_aucs.sort()
-    return (
-        BootstrapInterval(
-            low=round(_percentile(precs, alpha), 6),
-            high=round(_percentile(precs, 1.0 - alpha), 6),
+    def interval(samples: list[float]) -> BootstrapInterval | None:
+        if len(samples) < 2:
+            return None
+        samples.sort()
+        return BootstrapInterval(
+            low=round(_percentile(samples, alpha), 6),
+            high=round(_percentile(samples, 1.0 - alpha), 6),
             confidence_level=confidence_level,
-            replicates=replicates,
+            replicates=len(samples),
             sampling_unit=sampling_unit,
-        ),
-        BootstrapInterval(
-            low=round(_percentile(recs, alpha), 6),
-            high=round(_percentile(recs, 1.0 - alpha), 6),
-            confidence_level=confidence_level,
-            replicates=replicates,
-            sampling_unit=sampling_unit,
-        ),
-        BootstrapInterval(
-            low=round(_percentile(pr_aucs, alpha), 6),
-            high=round(_percentile(pr_aucs, 1.0 - alpha), 6),
-            confidence_level=confidence_level,
-            replicates=replicates,
-            sampling_unit=sampling_unit,
-        ),
-    )
+        )
+
+    return interval(precs), interval(recs), interval(pr_aucs)
 
 
 def _bootstrap_rate_ci(
@@ -256,7 +249,7 @@ def _compute_slice_metrics(
         positive_events=pos,
         negative_events=neg,
         coverage=1.0 if total > 0 else 0.0,
-        threshold=round(threshold, 6),
+        threshold=threshold,
         confusion=ConfusionCounts(tp=tp, fp=fp, tn=tn, fn=fn),
         precision=round(prec, 6),
         recall=round(rec, 6),
@@ -265,9 +258,9 @@ def _compute_slice_metrics(
         alert_count=tp + fp,
         alerts_per_1000_benign=round(alerts_1k, 4),
         brier_score=brier,
-        precision_ci=p_ci,
-        recall_ci=r_ci,
-        pr_auc_ci=pr_ci,
+        precision_ci=p_ci if tp + fp else None,
+        recall_ci=r_ci if pos else None,
+        pr_auc_ci=pr_ci if pos and neg else None,
     )
 
 
@@ -326,7 +319,7 @@ def _compute_per_incident_family(
             inc
             for inc in incident_labels
             if inc.pair_role == "incident"
-            and inc.primary_family == family
+            and family in inc.threat_labels
             and any((inc.tenant_id, eid) in eval_event_keys for eid in inc.event_ids)
         ]
         tot_eps = len(fam_eps)
@@ -441,14 +434,118 @@ def _compute_subgroups(
     return tuple(results)
 
 
+def _verify_evaluation_releases(run: DatasetReleaseRun, new_population: DatasetReleaseRun | None) -> None:
+    """Check release provenance and transfer isolation before any feature or label joins."""
+    run.verify_evaluation_binding()
+    if not run.manifest.leakage_audit.all_checks_passed or not run.manifest.ledger_reconciliation.reconciled:
+        raise ValueError("Primary release requires a clean leakage audit and ledger reconciliation")
+    if new_population is not None:
+        new_population.verify_evaluation_binding()
+        pm = run.private_manifest
+        other = new_population.private_manifest
+        tenants = {e.tenant_id for e in run.observable_events}
+        if (
+            pm.dataset_id == other.dataset_id
+            or pm.seed_offset == other.seed_offset
+            or not set(pm.shard_seed_bundles).isdisjoint(other.shard_seed_bundles)
+            or any(e.tenant_id in tenants for e in new_population.observable_events)
+            or run.manifest.geography_dataset_version_id != new_population.manifest.geography_dataset_version_id
+            or run.manifest.chronological_splits.test_start_utc
+            != new_population.manifest.chronological_splits.test_start_utc
+            or run.manifest.chronological_splits.test_end_utc
+            != new_population.manifest.chronological_splits.test_end_utc
+            or not new_population.manifest.leakage_audit.all_checks_passed
+            or not new_population.manifest.ledger_reconciliation.reconciled
+        ):
+            raise ValueError("Transfer requires a verified independent population and matched test window")
+
+
+def _evaluation_slices(
+    run: DatasetReleaseRun,
+    features: dict[tuple[str, str, str], PointInTimeFeatureVector],
+    *,
+    by_region: bool,
+    new_population: DatasetReleaseRun | None,
+) -> dict[str, list[tuple[tuple[str, str, str], PointInTimeFeatureVector, int, str]]]:
+    """Assign targets after extraction. Transfer rows never enter the fitting or pooled slices."""
+    pm = run.private_manifest
+    reserved = set(pm.unseen_region_subjects if by_region else pm.customer_holdout_subjects)
+    scenarios = set(pm.scenario_holdout_subjects)
+    unseen = {
+        (inc.tenant_id, eid)
+        for inc in run.incident_labels
+        if inc.provenance.evaluation_split == "unseen_holdout"
+        for eid in inc.event_ids
+    }
+    holdout = "unseen_region_holdout" if by_region else "customer_disjoint_holdout"
+    slices: dict[str, list[tuple[tuple[str, str, str], PointInTimeFeatureVector, int, str]]] = {
+        name: [] for name in (
+            "train", "validation", "calibration", "test", holdout,
+            "unseen_scenario_holdout", "non_train_eval",
+        )
+    }
+
+    def assign(population: DatasetReleaseRun, *, transfer: bool) -> None:
+        positives = {
+            (label.tenant_id, label.source, label.event_id)
+            for label in population.event_labels if label.provenance.pair_role == "incident"
+        }
+        for event, assignment in zip(
+            population.observable_events, population.event_partition_assignments, strict=True
+        ):
+            key = (event.tenant_id, event.source, event.event_id)
+            if assignment[:3] != key:
+                raise ValueError("Mismatched event partition key")
+            part = assignment[3]
+            if part == "purged" or (transfer and part != "test"):
+                continue
+            vec = features[key]
+            subj = f"{vec.tenant_id}:{vec.subject_ref}"
+            row = (key, vec, int(key in positives), subj)
+            if transfer:
+                slices["new_seed_holdout"].append(row)
+                continue
+            held = subj in reserved
+            scenario = (vec.tenant_id, vec.event_id) in unseen
+            if held:
+                slices[holdout].append(row)
+            if scenario:
+                slices["unseen_scenario_holdout"].append(row)
+            if not held and not scenario:
+                if subj in scenarios:
+                    continue
+                slices[part].append(row)
+                if part != "test":
+                    continue
+            slices["non_train_eval"].append(row)
+
+    assign(run, transfer=False)
+    if new_population is not None:
+        external, parity, invariant = _extract_and_verify_features(new_population.observable_events)
+        if not parity or not invariant:
+            raise RuntimeError("Transfer feature parity or T06 failure")
+        features.update(external)
+        slices["new_seed_holdout"] = []
+        assign(new_population, transfer=True)
+
+    for rows in slices.values():
+        rows.sort(key=lambda r: (r[1].occurred_at, r[1].available_at, r[0]))
+    return slices
+
+
 def run_phase12_benchmark(
     dataset_run: DatasetReleaseRun,
     protocol: BenchmarkProtocolConfig | None = None,
+    *,
+    by_region: bool = False,
+    new_population: DatasetReleaseRun | None = None,
 ) -> BenchmarkRunResult:
     """Execute the frozen Phase 12 benchmark over a Phase 11 DatasetReleaseRun."""
+    _verify_evaluation_releases(dataset_run, new_population)
     cfg = protocol or BenchmarkProtocolConfig()
     manifest = dataset_run.manifest
-    pm = dataset_run.private_manifest
+    holdout = "unseen_region_holdout" if by_region else "customer_disjoint_holdout"
+    transfer_id = new_population.manifest.dataset_id if new_population is not None else None
 
     # 1. Extract shared offline point-in-time features + verify online replay parity & T06
     feat_map, parity_ok, t06_ok = _extract_and_verify_features(dataset_run.observable_events)
@@ -458,21 +555,6 @@ def run_phase12_benchmark(
         raise RuntimeError("T06 future-invariance check failed")
 
     # 2. Build evaluation-only label and partition maps (NEVER passed to feature extraction)
-    partition_by_key: dict[tuple[str, str, str], ChronologicalPartition] = {
-        (t, s, eid): part for t, s, eid, part in dataset_run.event_partition_assignments
-    }
-    pos_event_keys: set[tuple[str, str, str]] = {
-        (lbl.tenant_id, lbl.source, lbl.event_id)
-        for lbl in dataset_run.event_labels
-        if lbl.provenance.pair_role == "incident"
-    }
-    customer_holdout_set = set(pm.customer_holdout_subjects)
-    unseen_scen_event_keys: set[tuple[str, str]] = {
-        (inc.tenant_id, eid)
-        for inc in dataset_run.incident_labels
-        if inc.provenance.evaluation_split == "unseen_holdout"
-        for eid in inc.event_ids
-    }
     familiar_device_inc_keys: set[tuple[str, str]] = {
         (inc.tenant_id, eid)
         for inc in dataset_run.incident_labels
@@ -486,75 +568,17 @@ def run_phase12_benchmark(
         for eid in inc.event_ids
     }
 
-    # 3. Assign each featurized event into frozen non-overlapping slices
-    # Training strictly excludes purged events, customer_holdout_subjects, and unseen scenarios.
-    ordered_keys = sorted(
-        feat_map,
-        key=lambda k: (
-            feat_map[k].occurred_at,
-            feat_map[k].available_at,
-            k[0],
-            k[1],
-            k[2],
-        ),
+    assigned = _evaluation_slices(
+        dataset_run, feat_map, by_region=by_region, new_population=new_population
     )
-
-    slices: dict[str, list[tuple[PointInTimeFeatureVector, int, str]]] = {
-        "train": [],
-        "validation": [],
-        "calibration": [],
-        "test": [],
-        "customer_disjoint_holdout": [],
-        "unseen_scenario_holdout": [],
-        "non_train_eval": [],
-    }
-    for key in ordered_keys:
-        vec = feat_map[key]
-        part = partition_by_key.get(key, "purged")
-        if part == "purged":
-            continue
-        label = 1 if key in pos_event_keys else 0
-        comp_subj = f"{vec.tenant_id}:{vec.subject_ref}"
-        in_cust_holdout = comp_subj in customer_holdout_set
-        in_unseen_scen = (vec.tenant_id, vec.event_id) in unseen_scen_event_keys
-        row = (vec, label, comp_subj)
-
-        if in_cust_holdout:
-            slices["customer_disjoint_holdout"].append(row)
-        if in_unseen_scen:
-            slices["unseen_scenario_holdout"].append(row)
-
-        if part == "train" and not in_cust_holdout and not in_unseen_scen:
-            slices["train"].append(row)
-        elif part == "validation" and not in_cust_holdout and not in_unseen_scen:
-            slices["validation"].append(row)
-            slices["non_train_eval"].append(row)
-        elif part == "calibration" and not in_cust_holdout and not in_unseen_scen:
-            slices["calibration"].append(row)
-            slices["non_train_eval"].append(row)
-        elif part == "test" and not in_cust_holdout and not in_unseen_scen:
-            slices["test"].append(row)
-            slices["non_train_eval"].append(row)
-        else:
-            # Customer-disjoint and unseen-scenario holdout events are strictly outside train
-            slices["non_train_eval"].append(row)
+    slices = {name: [(v, y, subject) for _, v, y, subject in rows] for name, rows in assigned.items()}
 
     train_vecs = [r[0] for r in slices["train"]]
     train_labels = [r[1] for r in slices["train"]]
     benign_train_vecs = [v for v, y in zip(train_vecs, train_labels, strict=True) if y == 0]
 
-    # Validation selection set: prefer chronological validation; if compact_ci validation has
-    # zero positives, document and evaluate strictly on validation + calibration pre-test window
-    # (never touching test, customer_disjoint, or unseen_scenario holdouts!).
-    val_rows = slices["validation"]
-    val_has_pos = any(r[1] == 1 for r in val_rows)
-    if not val_has_pos and any(r[1] == 1 for r in slices["calibration"]):
-        val_select_rows = slices["validation"] + slices["calibration"]
-        val_selection_note = "validation+calibration pre-test window (compact release sparse val)"
-    else:
-        val_select_rows = val_rows
-        val_selection_note = "chronological validation partition only"
-
+    val_select_rows = slices["validation"]
+    val_selection_note = "chronological validation only, abstain if a class is absent"
     val_select_vecs = [r[0] for r in val_select_rows]
     val_select_labels = [r[1] for r in val_select_rows]
 
@@ -660,7 +684,11 @@ def run_phase12_benchmark(
         val_m = _eval_slice("validation", slices["validation"], salt + 1)
         cal_m = _eval_slice("calibration", slices["calibration"], salt + 2)
         test_m = _eval_slice("test", slices["test"], salt + 3)
-        cd_m = _eval_slice("customer_disjoint_holdout", slices["customer_disjoint_holdout"], salt + 4)
+        cd_m = _eval_slice(holdout, slices[holdout], salt + 4)
+        transfer = (
+            _eval_slice("new_seed_holdout", slices["new_seed_holdout"], salt + 7)
+            if new_population is not None else None
+        )
         us_m = _eval_slice("unseen_scenario_holdout", slices["unseen_scenario_holdout"], salt + 5)
         nt_scores = model.score_batch(non_train_vecs)
         nt_m = _compute_slice_metrics(
@@ -703,13 +731,15 @@ def run_phase12_benchmark(
                 model_family=model.model_family,
                 score_semantics=model.score_semantics,
                 selected_params_summary=params_desc,
-                selected_threshold=round(model.threshold, 6),
+                selected_threshold=model.threshold,
                 artifact_sha256=model.artifact_sha256(),
                 trials=model.trials,
                 validation_metrics=val_m,
                 calibration_metrics=cal_m,
                 test_metrics=test_m,
-                customer_disjoint_metrics=cd_m,
+                customer_disjoint_metrics=None if by_region else cd_m,
+                unseen_region_metrics=cd_m if by_region else None,
+                new_seed_metrics=transfer,
                 unseen_scenario_metrics=us_m,
                 non_train_eval_metrics=nt_m,
                 per_incident_family=fam_metrics,
@@ -775,7 +805,8 @@ def run_phase12_benchmark(
     for summ in summaries:
         nt = summ.non_train_eval_metrics
         tm = summ.test_metrics
-        cd = summ.customer_disjoint_metrics
+        cd = summ.unseen_region_metrics if by_region else summ.customer_disjoint_metrics
+        assert cd is not None
         us = summ.unseen_scenario_metrics
         missed_fams = [
             f"{m.incident_family} ({m.detected_episodes}/{m.total_episodes})"
@@ -785,25 +816,34 @@ def run_phase12_benchmark(
         neg_result_text = (
             f"Incomplete episode recall on non-train families: {', '.join(missed_fams)}."
             if missed_fams
-            else "All populated non-train incident families had >=1 detected episode; "
+            else "No additional missed families recorded on supported slices; "
             "performance remains strictly synthetic and unvalidated on real institutional feeds."
         )
         pr_ci_txt = (
             f"[{nt.pr_auc_ci.low:.3f}, {nt.pr_auc_ci.high:.3f}]"
             if nt.pr_auc_ci is not None
-            else "N/A (<2 subjects)"
+            else "N/A (insufficient support)"
         )
         brier_txt = f", Brier={nt.brier_score:.4f}" if nt.brier_score is not None else ""
+        def ranking_text(metric: BinaryBenchmarkMetrics) -> str:
+            return f"{metric.pr_auc:.4f}" if metric.has_class_support else "unavailable (one class)"
+
         metrics_text = (
             f"Non-train eval (n={nt.total_events}, pos={nt.positive_events}): "
             f"PR-AUC={nt.pr_auc:.4f} (95% CI {pr_ci_txt}), P={nt.precision:.4f}, "
             f"R={nt.recall:.4f}, F1={nt.f1:.4f}, alerts/1k_benign={nt.alerts_per_1000_benign:.2f}"
             f"{brier_txt}; Test (n={tm.total_events}, pos={tm.positive_events}): "
-            f"PR-AUC={tm.pr_auc:.4f}, R={tm.recall:.4f}; Customer-disjoint (n={cd.total_events}, "
-            f"pos={cd.positive_events}): PR-AUC={cd.pr_auc:.4f}; Unseen-scenario "
-            f"(n={us.total_events}, pos={us.positive_events}): PR-AUC={us.pr_auc:.4f}; "
+            f"PR-AUC={ranking_text(tm)}; {holdout} (n={cd.total_events}, "
+            f"pos={cd.positive_events}): PR-AUC={ranking_text(cd)}; Unseen-scenario "
+            f"(n={us.total_events}, pos={us.positive_events}): PR-AUC={ranking_text(us)}; "
             f"coverage={nt.coverage:.2f}."
         )
+        if summ.new_seed_metrics is not None:
+            transfer_metrics = summ.new_seed_metrics
+            metrics_text += (
+                f" Frozen transfer (n={transfer_metrics.total_events}, pos={transfer_metrics.positive_events}) "
+                f"AP={ranking_text(transfer_metrics)}."
+            )
         register_entries.append(
             ModelEvaluationRegisterEntry(
                 model_id=summ.model_id,
@@ -813,13 +853,13 @@ def run_phase12_benchmark(
                 research_objective=objectives[summ.model_id],
                 implementation_status=(
                     f"Implemented (rev {summ.implementation_revision}); "
-                    f"selected `{summ.selected_params_summary}`, threshold={summ.selected_threshold:.4f}"
+                    f"selected `{summ.selected_params_summary}`, threshold={summ.selected_threshold:.6f}"
                 ),
                 dataset_and_split_references=(
                     f"Dataset `{manifest.dataset_id}` v{manifest.dataset_version} "
                     f"(manifest `{manifest.manifest_sha256[:12]}`); train={len(slices['train'])}, "
                     f"val={len(slices['validation'])}, cal={len(slices['calibration'])}, "
-                    f"test={len(slices['test'])}, cust_holdout={len(slices['customer_disjoint_holdout'])}, "
+                    f"test={len(slices['test'])}, {holdout}={len(slices[holdout])}, transfer={transfer_id}, "
                     f"unseen_scen={len(slices['unseen_scenario_holdout'])}; "
                     f"T06={t06_ok}, offline/online parity={parity_ok}."
                 ),
@@ -856,6 +896,8 @@ def run_phase12_benchmark(
     digest_payload = {
         "protocol_id": cfg.protocol_id,
         "dataset_id": manifest.dataset_id,
+        "subject_holdout": holdout,
+        "transfer_manifest": new_population.manifest.manifest_sha256 if new_population else None,
         "dataset_manifest_sha256": manifest.manifest_sha256,
         "baselines": [
             {
@@ -872,7 +914,9 @@ def run_phase12_benchmark(
         protocol=cfg,
         dataset_id=manifest.dataset_id,
         dataset_manifest_sha256=manifest.manifest_sha256,
-        total_events_featurized=len(feat_map),
+        by_region=by_region,
+        transfer_dataset_id=transfer_id,
+        total_events_featurized=len(dataset_run.observable_events),
         offline_online_parity_verified=parity_ok,
         t06_future_invariance_verified=t06_ok,
         train_event_count=len(slices["train"]),
@@ -881,7 +925,9 @@ def run_phase12_benchmark(
         validation_positive_count=sum(r[1] for r in slices["validation"]),
         calibration_event_count=len(slices["calibration"]),
         test_event_count=len(slices["test"]),
-        customer_disjoint_event_count=len(slices["customer_disjoint_holdout"]),
+        customer_disjoint_event_count=len(slices.get("customer_disjoint_holdout", ())),
+        unseen_region_event_count=len(slices.get("unseen_region_holdout", ())),
+        new_seed_event_count=len(slices.get("new_seed_holdout", ())),
         unseen_scenario_event_count=len(slices["unseen_scenario_holdout"]),
         baselines=tuple(summaries),
         evaluation_register=register,

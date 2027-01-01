@@ -38,18 +38,11 @@ from geofintrust.models.contracts import (
 from geofintrust.models.sequences import NUM_BINARY, NUM_CONTINUOUS, STEP_INPUT_DIM
 
 
-def _canonical_weights_sha256(tensors: Sequence[SafeTensorSpec]) -> str:
-    payload = [
-        {
-            "name": t.name,
-            "shape": list(t.shape),
-            "dtype": t.dtype,
-            "values": [round(float(v), 7) for v in t.values_flat],
-        }
-        for t in tensors
-    ]
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+def _artifact_digest(artifact: SafeModelArtifact) -> str:
+    """Bind the entire inference configuration and exact float32 values."""
+    payload = artifact.model_dump(mode="json", exclude={"weights_sha256"})
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 class MaskedLstmAutoencoder(nn.Module):
@@ -160,11 +153,11 @@ class _CausalResidualBlock(nn.Module):
         self.conv1 = nn.Conv1d(
             in_channels, out_channels, kernel_size=kernel_size, dilation=dilation
         )
-        self.norm1 = nn.GroupNorm(num_groups=1, num_channels=out_channels)
+        self.norm1 = nn.LayerNorm(out_channels)
         self.conv2 = nn.Conv1d(
             out_channels, out_channels, kernel_size=kernel_size, dilation=dilation
         )
-        self.norm2 = nn.GroupNorm(num_groups=1, num_channels=out_channels)
+        self.norm2 = nn.LayerNorm(out_channels)
         self.dropout = nn.Dropout(p=dropout)
         self.residual = (
             nn.Conv1d(in_channels, out_channels, kernel_size=1)
@@ -175,9 +168,9 @@ class _CausalResidualBlock(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # x: [B, C, L]; strictly left-pad so position t depends ONLY on <= t
         h = F.pad(x, (self.pad_left, 0))
-        h = self.dropout(F.gelu(self.norm1(self.conv1(h))))
+        h = self.dropout(F.gelu(self.norm1(self.conv1(h).transpose(1, 2)).transpose(1, 2)))
         h = F.pad(h, (self.pad_left, 0))
-        h = self.dropout(F.gelu(self.norm2(self.conv2(h))))
+        h = self.dropout(F.gelu(self.norm2(self.conv2(h).transpose(1, 2)).transpose(1, 2)))
         return F.gelu(h + self.residual(x))
 
 
@@ -246,10 +239,13 @@ def export_safe_model_artifact(
     architecture_params: dict[str, object],
 ) -> SafeModelArtifact:
     """Export model weights to a verified non-executable JSON manifest with SHA-256."""
+    architecture_params = dict(architecture_params)
+    if isinstance(module, CausalTcnClassifier):
+        architecture_params["dilations"] = list(module.dilations)
     tensors: list[SafeTensorSpec] = []
     for name, param in sorted(module.state_dict().items()):
         arr = param.detach().to(dtype=torch.float32, device="cpu").contiguous()
-        flat = tuple(round(float(v), 7) for v in arr.view(-1).tolist())
+        flat = tuple(float(v) for v in arr.view(-1).tolist())
         if any(not math.isfinite(v) for v in flat):
             raise ValueError(f"Non-finite weight detected in parameter {name}")
         tensors.append(
@@ -260,36 +256,54 @@ def export_safe_model_artifact(
                 values_flat=flat,
             )
         )
-    digest = _canonical_weights_sha256(tensors)
     score_sem = (
         "unsupervised_anomaly"
         if model_id == LSTM_AE_MODEL_ID
         else "uncalibrated_probability"
     )
-    return SafeModelArtifact(
+    artifact = SafeModelArtifact(
         model_id=model_id,
         implementation_revision=NEURAL_MODEL_REVISION,
         sequence_length=sequence_length,
         input_dim=STEP_INPUT_DIM,
         score_semantics=score_sem,
-        selected_threshold=round(float(selected_threshold), 6),
-        scaler_means=tuple(round(float(m), 6) for m in scaler_means),
-        scaler_stds=tuple(round(float(s), 6) for s in scaler_stds),
+        selected_threshold=float(selected_threshold),
+        scaler_means=tuple(float(m) for m in scaler_means),
+        scaler_stds=tuple(float(s) for s in scaler_stds),
         architecture_params=dict(architecture_params),
         tensors=tuple(tensors),
-        weights_sha256=digest,
+        weights_sha256="0" * 64,
     )
+    return artifact.model_copy(update={"weights_sha256": _artifact_digest(artifact)})
 
 
 def load_safe_model_artifact(module: nn.Module, artifact: SafeModelArtifact) -> None:
     """Verify SHA-256 digest, parameter names, shapes, and finiteness before loading weights."""
-    actual_digest = _canonical_weights_sha256(artifact.tensors)
+    expected_id = {
+        MaskedLstmAutoencoder: LSTM_AE_MODEL_ID,
+        CausalTcnClassifier: CAUSAL_TCN_MODEL_ID,
+    }.get(type(module))
+    if artifact.model_id != expected_id:
+        raise ValueError("Artifact model and receiver disagree")
+    if any(not math.isfinite(v) for v in (*artifact.scaler_means, *artifact.scaler_stds)):
+        raise ValueError("Invalid scaler value")
+    actual_digest = _artifact_digest(artifact)
     if actual_digest != artifact.weights_sha256:
-        raise ValueError(
-            f"SafeModelArtifact integrity failure for {artifact.model_id}: "
-            f"expected {artifact.weights_sha256}, computed {actual_digest}"
-        )
+        raise ValueError("SafeModelArtifact integrity failure")
 
+    if artifact.implementation_revision != NEURAL_MODEL_REVISION or artifact.input_dim != STEP_INPUT_DIM:
+        raise ValueError("Incompatible model revision or input dimension")
+    if len(artifact.scaler_means) != NUM_CONTINUOUS or len(artifact.scaler_stds) != NUM_CONTINUOUS:
+        raise ValueError("Invalid scaler dimensions")
+    if any(v <= 0 for v in artifact.scaler_stds):
+        raise ValueError("Scaler standard deviations must be positive")
+    if len({spec.name for spec in artifact.tensors}) != len(artifact.tensors):
+        raise ValueError("Duplicate tensor name")
+    if (
+        isinstance(module, CausalTcnClassifier)
+        and tuple(artifact.architecture_params.get("dilations", ())) != module.dilations
+    ):
+        raise ValueError("Incompatible temporal dilation schedule")
     expected_state = module.state_dict()
     provided_names = {t.name for t in artifact.tensors}
     if provided_names != set(expected_state):
@@ -306,9 +320,13 @@ def load_safe_model_artifact(module: nn.Module, artifact: SafeModelArtifact) -> 
             raise ValueError(
                 f"Shape mismatch for {spec.name}: expected {expected_shape}, got {spec.shape}"
             )
+        if len(spec.values_flat) != math.prod(spec.shape):
+            raise ValueError("Weight count and tensor shape disagree")
         if any(not math.isfinite(v) for v in spec.values_flat):
             raise ValueError(f"Non-finite weight in artifact tensor {spec.name}")
         tensor = torch.tensor(spec.values_flat, dtype=torch.float32).reshape(spec.shape)
+        if not torch.isfinite(tensor).all():
+            raise ValueError("Weight exceeds float32 range")
         new_state[spec.name] = tensor
 
     module.load_state_dict(new_state, strict=True)

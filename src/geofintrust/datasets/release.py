@@ -13,8 +13,9 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
-import subprocess
+import re
 from collections import Counter
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import ClassVar
@@ -37,7 +38,6 @@ from geofintrust.contracts.feature_boundary import (
 from geofintrust.contracts.truth import LaterOutcomeRecord, SimulationTruthRecord
 from geofintrust.datasets.card import render_dataset_card_markdown
 from geofintrust.datasets.models import (
-    DATASET_CONTRACT_VERSION,
     DATASET_GENERATOR_REVISION,
     ChronologicalPartition,
     ChronologicalSplitSpec,
@@ -112,6 +112,7 @@ class PrivateEvaluationManifest(ContractModel):
     benign_episode_count: int = Field(ge=0)
     simulation_truth_count: int = Field(ge=0)
     later_outcome_count: int = Field(ge=0)
+    scenario_holdout_subjects: tuple[str, ...]
     customer_holdout_subjects: tuple[str, ...]
     unseen_region_subjects: tuple[str, ...]
     truth_isolation_verified: bool = True
@@ -132,38 +133,75 @@ class DatasetReleaseRun(ContractModel):
     simulation_truth_records: tuple[SimulationTruthRecord, ...]
     later_outcomes: tuple[LaterOutcomeRecord, ...]
 
+    evaluation_binding: Sha256Hex
+
+    def verify_evaluation_binding(self) -> None:
+        """Reject mixed release components before reading labels or reserving subjects."""
+        private = self.private_manifest
+        public = self.manifest
+        if (
+            private.dataset_id != public.dataset_id
+            or private.dataset_version != public.dataset_version
+            or private.seed_offset != public.config_summary.seed_offset
+            or self.evaluation_binding != _evaluation_binding(self)
+        ):
+            raise ValueError("Evaluation inputs do not match the dataset release")
+
+    def subject_holdout_indices(
+        self, *, by_region: bool = False
+    ) -> tuple[tuple[int, ...], tuple[int, ...]]:
+        """Return separate development and holdout row indices into observable_events.
+
+        Fit each regional or customer experiment separately. Reserve scenario
+        participants' histories in either fold and respect chronological purges.
+        """
+        self.verify_evaluation_binding()
+        pm = self.private_manifest
+        reserved = set(pm.unseen_region_subjects if by_region else pm.customer_holdout_subjects)
+        scenarios = set(pm.scenario_holdout_subjects)
+        train: list[int] = []
+        holdout: list[int] = []
+        for i, (ev, assignment) in enumerate(
+            zip(self.observable_events, self.event_partition_assignments, strict=True)
+        ):
+            if assignment[:3] != (ev.tenant_id, ev.source, ev.event_id):
+                raise ValueError("Mismatched event partition key")
+            if assignment[3] == "purged":
+                continue
+            subject = f"{ev.tenant_id}:{ev.subject_ref}"
+            if subject in reserved:
+                holdout.append(i)
+            elif assignment[3] == "train" and subject not in scenarios:
+                train.append(i)
+        return tuple(train), tuple(holdout)
+
+
+def _evaluation_binding(run: DatasetReleaseRun) -> str:
+    """Bind the in-memory builder output without exposing private labels in public metadata.
+
+    Stream each collection to keep working memory bounded. This detects accidental
+    substitution within a run. It does not authenticate an untrusted release producer.
+    """
+    digest = hashlib.sha256()
+    for name in DatasetReleaseRun.model_fields:
+        if name == "evaluation_binding":
+            continue
+        value = getattr(run, name)
+        rows = value if isinstance(value, tuple) else (value,)
+        digest.update(f"{name}:{len(rows)}:".encode())
+        for row in rows:
+            if isinstance(row, ContractModel):
+                encoded = row.model_dump_json().encode()
+            else:
+                encoded = json.dumps(row, separators=(",", ":")).encode()
+            digest.update(len(encoded).to_bytes(8, "big"))
+            digest.update(encoded)
+    return digest.hexdigest()
+
 
 def _canonical_sha256(obj: object) -> str:
     encoded = json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
-
-
-def _detect_generation_commit() -> str:
-    """Return anonymous short git HEAD revision (zero author/user/path metadata)."""
-    root = Path(__file__).resolve().parents[3]
-    try:
-        head = subprocess.run(
-            ["git", "--no-optional-locks", "rev-parse", "--short=12", "HEAD"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-        dirty = subprocess.run(
-            ["git", "--no-optional-locks", "status", "--porcelain"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-    except OSError:
-        return "offline-no-git"
-    sha = head.stdout.strip()
-    if head.returncode != 0 or not sha:
-        return "offline-no-git"
-    return f"{sha}-dirty" if dirty.stdout.strip() else sha
 
 
 def _percentile(sorted_vals: list[float], pct: float) -> float:
@@ -175,30 +213,30 @@ def _percentile(sorted_vals: list[float], pct: float) -> float:
 
 def _write_deterministic_jsonl_gz(
     path: Path,
-    rows: list[dict] | tuple[dict, ...],
+    rows: Iterable[dict],
     *,
     relative_path: str,
     partition_kind: str,
 ) -> PartitionArtifactRef:
     """Write deterministic gzip-compressed JSONL (mtime=0) and return its SHA-256 metadata."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload_lines = [
-        json.dumps(row, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
-        for row in rows
-    ]
-    raw_bytes = b"".join(payload_lines)
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Synthetic partitions require a regular output directory")
     with path.open("wb") as raw_fh, gzip.GzipFile(
         filename="", mode="wb", fileobj=raw_fh, compresslevel=6, mtime=0
     ) as gz:
-        gz.write(raw_bytes)
-    written = path.read_bytes()
-    digest = hashlib.sha256(written).hexdigest()
+        count = 0
+        for row in rows:
+            count += 1
+            gz.write(json.dumps(row, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n")
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
     return PartitionArtifactRef(
         relative_path=relative_path,
         partition_kind=partition_kind,  # type: ignore[arg-type]
-        record_count=len(rows),
+        record_count=count,
         sha256=digest,
-        byte_size=len(written),
+        byte_size=path.stat().st_size,
     )
 
 
@@ -310,7 +348,10 @@ def build_dataset_release(
     cfg = config or DatasetReleaseConfig.from_preset("compact_ci")
     geo_manifest = geo_service.get_active_manifest()
     geo_dv_id = geo_manifest.dataset_version_id
-    commit_ref = generation_commit or _detect_generation_commit()
+    # Public generator revisions only. Never inspect local Git metadata.
+    commit_ref = generation_commit or f"generator-{DATASET_GENERATOR_REVISION}"
+    if re.fullmatch(r"[a-fA-F0-9]{7,64}(?:-dirty)?", commit_ref):
+        raise ValueError("Use a synthetic release label instead of a repository revision")
 
     all_observable: list[DatasetObservableEvent] = []
     all_research_balanced: list[DatasetObservableEvent] = []
@@ -597,7 +638,9 @@ def build_dataset_release(
     obs_by_event_id = {(e.tenant_id, e.event_id): e for e in ordered_obs}
     episode_partition_by_event_key: dict[tuple[str, str], ChronologicalPartition] = {}
     part_incident_counts: Counter[str] = Counter()
-    train_episode_ids: set[str] = set()
+    embargo = timedelta(hours=cfg.label_embargo_hours)
+    development_cutoffs = {"train": train_end, "validation": val_end, "calibration": cal_end}
+    embargoed_outcomes = 0
     episode_split_violations = 0
 
     for inc in all_incidents:
@@ -620,10 +663,15 @@ def build_dataset_release(
             test_start=test_start,
             test_end=test_end,
         )
+        # Treat both lookalikes and incidents as unknown until the whole
+        # episode has matured. Test labels are retrospective evaluation only.
+        cutoff = development_cutoffs.get(part)
+        if cutoff and max(inc.adjudicated_at, ep_max_avail + embargo) > cutoff:
+            if part == "train":
+                embargoed_outcomes += sum(isinstance(ev, TransferIntentEvent) for ev in ep_events)
+            part = "purged"
         if inc.pair_role == "incident":
             part_incident_counts[part] += 1
-        if part == "train":
-            train_episode_ids.add(inc.catalogue_entry_id)
         for ev in ep_events:
             episode_partition_by_event_key[(ev.tenant_id, ev.event_id)] = part
 
@@ -671,19 +719,14 @@ def build_dataset_release(
         if len(parts_for_inc) > 1:
             episode_split_violations += 1
 
-    # Label embargo audit on retrospective outcomes linked to train intents
-    train_intent_refs = {
-        ev.intent_ref
-        for ev in ordered_obs
-        if isinstance(ev, TransferIntentEvent)
-        and episode_partition_by_event_key.get((ev.tenant_id, ev.event_id)) == "train"
-    }
-    embargoed_outcomes = sum(
-        1
-        for lo in all_later_outcomes
-        if lo.intent_ref in train_intent_refs and lo.observed_at > train_end
-    )
+    # Audit actual per-event label availability independently of the episode generator.
     embargo_respected = all(lo.observed_at > lo.effective_at for lo in all_later_outcomes)
+    for label in all_event_labels:
+        part = episode_partition_by_event_key[(label.tenant_id, label.event_id)]
+        cutoff = development_cutoffs.get(part)
+        event = obs_by_event_id[(label.tenant_id, label.event_id)]
+        if cutoff and max(label.label_available_at, event.available_at + embargo) > cutoff:
+            embargo_respected = False
 
     chrono_splits = ChronologicalSplitSpec(
         window_start_utc=window_start_utc,
@@ -712,8 +755,6 @@ def build_dataset_release(
     )
     n_holdout = max(1, round(len(ranked_subjects) * cfg.customer_holdout_fraction))
     customer_holdout_set = set(ranked_subjects[:n_holdout])
-    customer_train_set = composite_subjects - customer_holdout_set
-    customer_overlap = len(customer_holdout_set & customer_train_set)
 
     def _slice_counts(subj_set: set[str]) -> tuple[int, int, int]:
         ev_n = sum(1 for e in ordered_obs if f"{e.tenant_id}:{e.subject_ref}" in subj_set)
@@ -744,6 +785,22 @@ def build_dataset_release(
         f"{i.tenant_id}:{sr}" for i in unseen_scen_eps for sr in i.subject_refs
     }
 
+    # Reserve full histories of scenario participants. Otherwise subsequent
+    # development rows can include held-out actions in rolling features.
+    development_subjects = composite_subjects - customer_holdout_set - unseen_scen_subjects
+    customer_train_set = {
+        f"{event.tenant_id}:{event.subject_ref}"
+        for event, (_, _, _, partition) in zip(ordered_obs, assignments, strict=True)
+        if partition == "train" and f"{event.tenant_id}:{event.subject_ref}" in development_subjects
+    }
+    customer_overlap = len(customer_holdout_set & customer_train_set)
+    # Region is a separate refit protocol, independent of the customer split.
+    region_reserved = unseen_region_subjects | unseen_scen_subjects
+    region_train_set = {
+        f"{event.tenant_id}:{event.subject_ref}"
+        for event, (_, _, _, partition) in zip(ordered_obs, assignments, strict=True)
+        if partition == "train" and f"{event.tenant_id}:{event.subject_ref}" not in region_reserved
+    }
     holdout_slices = (
         HoldoutSliceSummary(
             slice_name="customer_disjoint_holdout",
@@ -767,7 +824,7 @@ def build_dataset_release(
             event_count=ur_ev,
             incident_episode_count=ur_inc,
             benign_episode_count=ur_ben,
-            subject_overlap_with_train=0,
+            subject_overlap_with_train=len(unseen_region_subjects & region_train_set),
         ),
         HoldoutSliceSummary(
             slice_name="unseen_scenario_holdout",
@@ -781,7 +838,7 @@ def build_dataset_release(
             benign_episode_count=sum(
                 1 for i in unseen_scen_eps if i.pair_role == "benign_lookalike"
             ),
-            subject_overlap_with_train=0,
+            subject_overlap_with_train=len(unseen_scen_subjects & customer_train_set),
         ),
         HoldoutSliceSummary(
             slice_name="new_seed_holdout",
@@ -793,7 +850,7 @@ def build_dataset_release(
             event_count=0,
             incident_episode_count=0,
             benign_episode_count=0,
-            subject_overlap_with_train=0,
+            subject_overlap_with_train=None,
         ),
     )
 
@@ -900,16 +957,22 @@ def build_dataset_release(
     part_map = {(t, s, eid): p for t, s, eid, p in assignments}
 
     if output_dir is not None:
+        if output_dir.is_symlink():
+            raise ValueError("Release directory cannot be a symbolic link")
+        for folder in ("observable", "private_eval"):
+            parent = output_dir / folder
+            if parent.is_symlink() or (parent.exists() and any(parent.iterdir())):
+                raise ValueError("Release requires fresh, separate output directories")
         obs_dir = output_dir / "observable"
         priv_dir = output_dir / "private_eval"
 
-        eval_rows = [
+        eval_rows = (
             {
                 "chronological_partition": part_map[(e.tenant_id, e.source, e.event_id)],
                 "event": e.model_dump(mode="json"),
             }
             for e in ordered_obs
-        ]
+        )
         obs_partitions.append(
             _write_deterministic_jsonl_gz(
                 obs_dir / "evaluation_stream_part-0001.jsonl.gz",
@@ -918,13 +981,13 @@ def build_dataset_release(
                 partition_kind="observable_evaluation_stream",
             )
         )
-        bal_rows = [
+        bal_rows = (
             {
                 "chronological_partition": part_map[(e.tenant_id, e.source, e.event_id)],
                 "event": e.model_dump(mode="json"),
             }
             for e in ordered_balanced
-        ]
+        )
         obs_partitions.append(
             _write_deterministic_jsonl_gz(
                 obs_dir / "research_balanced_part-0001.jsonl.gz",
@@ -937,7 +1000,7 @@ def build_dataset_release(
         priv_partitions.append(
             _write_deterministic_jsonl_gz(
                 priv_dir / "event_labels.jsonl.gz",
-                [lbl.model_dump(mode="json") for lbl in all_event_labels],
+                (lbl.model_dump(mode="json") for lbl in all_event_labels),
                 relative_path="private_eval/event_labels.jsonl.gz",
                 partition_kind="private_eval_labels",
             )
@@ -945,7 +1008,7 @@ def build_dataset_release(
         priv_partitions.append(
             _write_deterministic_jsonl_gz(
                 priv_dir / "simulation_truth.jsonl.gz",
-                [tr.model_dump(mode="json") for tr in all_sim_truth],
+                (tr.model_dump(mode="json") for tr in all_sim_truth),
                 relative_path="private_eval/simulation_truth.jsonl.gz",
                 partition_kind="private_eval_truth",
             )
@@ -953,26 +1016,12 @@ def build_dataset_release(
         priv_partitions.append(
             _write_deterministic_jsonl_gz(
                 priv_dir / "later_outcomes.jsonl.gz",
-                [lo.model_dump(mode="json") for lo in all_later_outcomes],
+                (lo.model_dump(mode="json") for lo in all_later_outcomes),
                 relative_path="private_eval/later_outcomes.jsonl.gz",
                 partition_kind="private_eval_outcomes",
             )
         )
 
-    manifest_body = {
-        "contract_version": DATASET_CONTRACT_VERSION,
-        "dataset_id": cfg.dataset_id,
-        "dataset_version": cfg.dataset_version,
-        "generation_commit": commit_ref,
-        "geography_dataset_version_id": geo_dv_id,
-        "observable_stream_sha256": obs_stream_sha256,
-        "research_balanced_sha256": bal_stream_sha256,
-        "observable_partitions": [p.model_dump(mode="json") for p in obs_partitions],
-        "chronological_splits": chrono_splits.model_dump(mode="json"),
-        "ledger_reconciliation": ledger_report.model_dump(mode="json"),
-        "quality_report": quality_report.model_dump(mode="json"),
-        "leakage_audit": leakage_audit.model_dump(mode="json"),
-    }
     manifest = DatasetReleaseManifest(
         dataset_id=cfg.dataset_id,
         dataset_version=cfg.dataset_version,
@@ -997,8 +1046,10 @@ def build_dataset_release(
         observable_stream_sha256=obs_stream_sha256,
         research_balanced_sha256=bal_stream_sha256,
         rights_and_attributions=geo_manifest.required_attributions(),
-        manifest_sha256=_canonical_sha256(manifest_body),
+        manifest_sha256="0" * 64,
     )
+    digest = _canonical_sha256(manifest.model_dump(mode="json", exclude={"manifest_sha256"}))
+    manifest = manifest.model_copy(update={"manifest_sha256": digest})
 
     private_manifest = PrivateEvaluationManifest(
         dataset_id=cfg.dataset_id,
@@ -1011,26 +1062,24 @@ def build_dataset_release(
         benign_episode_count=ben_ep_n,
         simulation_truth_count=len(all_sim_truth),
         later_outcome_count=len(all_later_outcomes),
+        scenario_holdout_subjects=tuple(sorted(unseen_scen_subjects)),
         customer_holdout_subjects=tuple(sorted(customer_holdout_set)),
         unseen_region_subjects=tuple(sorted(unseen_region_subjects)),
         truth_isolation_verified=leakage_audit.zero_truth_in_observable,
     )
 
     if output_dir is not None:
-        (output_dir / "observable" / "manifest.json").write_text(
-            json.dumps(manifest.model_dump(mode="json"), indent=2, sort_keys=True),
-            encoding="utf-8",
-        )
-        (output_dir / "observable" / "DATA_CARD.md").write_text(
-            render_dataset_card_markdown(manifest),
-            encoding="utf-8",
+        (output_dir / "observable" / "manifest.json").write_bytes(_observable_manifest_bytes(manifest))
+        (output_dir / "observable" / "DATA_CARD.md").write_bytes(
+            render_dataset_card_markdown(manifest).encode("utf-8")
         )
         (output_dir / "private_eval" / "private_manifest.json").write_text(
             json.dumps(private_manifest.model_dump(mode="json"), indent=2, sort_keys=True),
             encoding="utf-8",
         )
 
-    return DatasetReleaseRun(
+    release = DatasetReleaseRun(
+        evaluation_binding="0" * 64,
         manifest=manifest,
         private_manifest=private_manifest,
         observable_events=ordered_obs,
@@ -1041,29 +1090,63 @@ def build_dataset_release(
         simulation_truth_records=tuple(all_sim_truth),
         later_outcomes=tuple(all_later_outcomes),
     )
+    return release.model_copy(update={"evaluation_binding": _evaluation_binding(release)})
+
+
+def _observable_manifest_bytes(manifest: DatasetReleaseManifest) -> bytes:
+    return json.dumps(manifest.model_dump(mode="json"), indent=2, sort_keys=True).encode("utf-8")
 
 
 def verify_written_partitions(output_dir: Path, manifest: DatasetReleaseManifest) -> bool:
     """Independently re-read and verify every written observable partition on disk."""
+    content = manifest.model_dump(mode="json", exclude={"manifest_sha256"})
+    if _canonical_sha256(content) != manifest.manifest_sha256:
+        raise ValueError("Release manifest integrity mismatch")
+    if (output_dir / "observable").is_symlink():
+        raise ValueError("Observable directory must be local to the release")
+    if output_dir.is_symlink():
+        raise ValueError("Release directory cannot be a symbolic link")
+    observable = output_dir / "observable"
+    expected = {
+        "observable/evaluation_stream_part-0001.jsonl.gz": "observable_evaluation_stream",
+        "observable/research_balanced_part-0001.jsonl.gz": "observable_research_balanced",
+    }
+    partitions = manifest.observable_partitions
+    if len(partitions) != len(expected) or {
+        ref.relative_path: ref.partition_kind for ref in partitions
+    } != expected:
+        raise ValueError("Unexpected observable partition inventory")
+    allowed = {"manifest.json", "DATA_CARD.md", *(Path(name).name for name in expected)}
+    if not observable.is_dir() or {entry.name for entry in observable.iterdir()} != allowed:
+        raise ValueError("Unexpected observable directory contents")
+    for name in allowed:
+        entry = observable / name
+        if entry.is_symlink() or not entry.is_file() or entry.stat().st_nlink != 1:
+            raise ValueError("Expected separate regular observable files")
+    # Match the builder's exact public bytes. A JSON parser can discard duplicate fields.
+    expected_card = render_dataset_card_markdown(manifest).encode("utf-8")
+    if (observable / "DATA_CARD.md").read_bytes() != expected_card:
+        raise ValueError("Written dataset card disagrees with expected release")
+    if (observable / "manifest.json").read_bytes() != _observable_manifest_bytes(manifest):
+        raise ValueError("Written manifest disagrees with expected release")
     for pref in manifest.observable_partitions:
         path = output_dir / pref.relative_path
-        if not path.is_file() or path.is_symlink():
-            raise ValueError(f"Missing or invalid partition file: {pref.relative_path}")
-        raw = path.read_bytes()
-        if len(raw) != pref.byte_size:
-            raise ValueError(f"Byte size mismatch for {pref.relative_path}")
-        if hashlib.sha256(raw).hexdigest() != pref.sha256:
-            raise ValueError(f"SHA-256 checksum mismatch for {pref.relative_path}")
-        with gzip.open(path, "rb") as gz:
-            lines = [ln for ln in gz.read().decode("utf-8").splitlines() if ln.strip()]
-        if len(lines) != pref.record_count:
-            raise ValueError(f"Record count mismatch for {pref.relative_path}")
-        for line in lines:
-            row = json.loads(line)
-            ev_dict = row["event"]
-            if not TRUTH_ONLY_FIELDS.isdisjoint(ev_dict.keys()):
-                raise ValueError("Truth-only field detected in written observable partition")
-            assert_no_secret_fields(ev_dict)
+        if path.stat().st_size != pref.byte_size:
+            raise ValueError("Partition byte size mismatch")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != pref.sha256:
+                raise ValueError("SHA-256 checksum mismatch")
+            stream.seek(0)
+            with gzip.GzipFile(fileobj=stream, mode="rb") as gz:
+                count = 0
+                for line in gz:
+                    row = json.loads(line)
+                    if not TRUTH_ONLY_FIELDS.isdisjoint(row["event"]):
+                        raise ValueError("Truth-only field in observable partition")
+                    assert_no_secret_fields(row)
+                    count += 1
+        if count != pref.record_count:
+            raise ValueError("Partition record count mismatch")
     return True
 
 

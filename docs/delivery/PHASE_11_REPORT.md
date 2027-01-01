@@ -1,12 +1,28 @@
 # Phase 11 Completion Record — Dataset Release and Quality Review
 
-- **Date (UTC):** 2026-12-30
+> **2027-01-01 UTC · Passed with limitations for synthetic research.** The owner accepted ADR-21 and the applicable amendments. The [synthetic research closure](PHASE_13_REPORT.md#synthetic-research-closure) records the independent technical review and supersedes earlier open gates.
+
+> **Review correction · 2026-12-31 UTC.** Label embargo, whole-episode purges, subject reservations and disk verification passed. Two independent releases passed the support gate for customer, region and transfer comparisons. [Review evidence and limitations](PHASE_13_REPORT.md#corrective-review-of-phases-09-through-13) supersede earlier acceptance claims and affected measurements below. The original run description is retained for comparison.
+
+- **Original run date (UTC):** 2026-12-30
 - **Phase:** `11` — Dataset release and quality review
 - **Owner role:** Research Data Engineering
-- **Reviewer role:** Pending independent read-only review and owner review of proposed `ADR-21`
+- **Reviewer role:** Independent technical reviewer for synthetic research
 - **Execution mode:** `cpu-only` (default; zero accelerators, zero new external packages or database migrations)
 - **Software versions:** Python `3.12.16` (locked isolated runtime/dev tracks per `ADR-12`), PostgreSQL `17` / PostGIS `3.7` (pinned digest `sha256:c4c424f996dad4a871e94ec161c8cebe9721e7654d5cef36a3d2b0b94be5d30a`), Alembic `1.20.1`, FastAPI `0.170.3`, Pydantic `2.14.4`, SQLAlchemy `2.1.10`, `psycopg` `3.3.11`, `pytest` `9.2.0`, `ruff` `0.17.8`
 - **Status / verdict:** `PASS WITH LIMITATIONS`
+
+## Independent release review
+
+On 2027-01-01 UTC an independent reviewer exchanged two private manifests in an isolated synthetic assignment probe. A reserved subject moved into training. The probe used a synthetic feature stub. It established a path to contamination without showing that any historical fit used swapped inputs. The synthetic builder now binds both manifests, ordered observations, balanced rows, assignments, labels, simulation truth and outcomes before evaluation. Both runners check primary and transfer inputs before extracting features or fitting models. An independent reviewer rejected 63 component substitutions using two releases with the same public name and different private offsets. The matched transfer passed. The [data card](../research/DATA_CARD_PHASE11.md#evaluation-input-checks) describes the trusted builder boundary.
+
+Disk verification now rejects extra directory entries, missing or replaced cards, symbolic links, shared files and noncanonical manifests. Parsing alone previously accepted an extra duplicate field. The disk regression checks the canonical bytes and both compressed streams. The observable verifier covers only the public portion of a synthetic release. Rebuild any release with questionable provenance before rerunning either comparison.
+
+## Independent population and subject isolation
+
+R2c generated two independent synthetic populations with 95,523 observable events in total. Generation, ledger reconciliation and leakage checks passed. Both runs passed the [minimum support checks](../research/EVALUATION.md#support-amendment-r2c). See the [data card](../research/DATA_CARD_PHASE11.md#r2c-synthetic-populations-and-measured-support) for development and challenge counts. The historical full preset remains the scale check. Smaller sharded releases concentrate sufficient controlled episodes in the target slices for the model comparison. Neither release uses the balanced research view for scoring.
+
+Both benchmark runners now consume a shared evaluation-only fold assignment. Each regional fit excludes regional and unseen-scenario subjects throughout training, validation and calibration. The customer reservation is a separate fit. Every scored event must match its chronological assignment key. The transfer path checks independent release, generator and tenant namespaces, matched test windows, reference version and ledger and leakage results. It builds a separate feature replay, restricts targets to final-window rows and excludes these targets from every development and pooled score. Training artifacts and operating points match a replay with transfer disabled on the regression fixture. Verify both regional counts against `subject_holdout_indices(by_region=True)`.
 
 ## Phase ID, prerequisites and objective
 
@@ -41,7 +57,7 @@ print(render_dataset_card_markdown(run.manifest))
 - `tests/test_phase11_dataset_release.py` — `5` permanent automated tests covering bit-for-bit regeneration, ledger reconciliation, quality/missingness & prevalence separation, zero customer overlap & zero future info in train & atomic episodes, multi-shard customer-disjoint scaling & new-seed holdout & 1,000c/90d preset geometry, deterministic compressed partition write & tamper rejection & Data Card checks, and truth isolation + budget enforcement + static AST import guards.
 - [DATA_CARD_PHASE11.md](../research/DATA_CARD_PHASE11.md), `supply_chain/policy.json` (`clean_build_manifest`: `97` files), `tools/check_kit.py` (`DATA_CARD_PHASE11` and `PHASE_11_REPORT` registered), [EVALUATION.md](../research/EVALUATION.md), [DECISIONS.md](../decisions/DECISIONS.md) (proposed `ADR-21`), [PROJECT_STATUS.md](../../PROJECT_STATUS.md), [README.md](../../README.md), and [GeoFinTrust-Full-Plan.md](../../GeoFinTrust-Full-Plan.md) mirror.
 
-## Measured `dev_baseline` (`GFT-SYNTH-P11-DEV-100C-30D`) quality & reconciliation summary
+## Historical evidence · Measured `dev_baseline` (`GFT-SYNTH-P11-DEV-100C-30D`) quality & reconciliation summary
 
 | Metric | Measured value |
 |---|---|
@@ -54,7 +70,7 @@ print(render_dataset_card_markdown(run.manifest))
 | Missingness & availability lag | Missing coords `418/7,091` (`5.89%`); missing device `94/7,091` (`1.33%`); delayed availability `9,578/12,338` (`77.63%`; p50 `4.0s`, p95 `30.0s`, max `180.0s`) |
 | Leakage audit | All `6/6` checks passed (`zero_customer_overlap_in_holdout`, `zero_future_events_in_train`, `zero_split_incidents_across_partitions`, `purge_window_respected`, `embargo_window_respected`, `zero_truth_in_observable`) |
 
-## Verification commands and measured outcomes
+## Historical evidence · Verification commands and measured outcomes
 
 | Command | Expected | Measured outcome |
 |---|---|---|
@@ -76,12 +92,6 @@ print(render_dataset_card_markdown(run.manifest))
 
 ## Limitations, residual risks and rollback
 
-- **Full-scale 1,000-customer / 90-day run:** Verified in preset configuration, 2-shard customer-disjoint scaling, and `dev_baseline` (`100` customers × `30` days = `12,338` events in `9.91s` CPU); executing the full `10`-shard `1,000c × 90d` release (~`370,000`–`480,000` events, estimated ~`3`–`5` min CPU) is intended for local `datasets/generated/` runs outside fast CI.
+- **Full-scale evidence.** The ten-shard 1,000-subject release ran for 90 synthetic days in memory and produced 341,818 observable events. The [release audit](PHASE_13_REPORT.md#release-scale-and-fold-isolation) covers reconciliation, event uniqueness and assignment isolation. The scale test used an in-memory release. The disk verification regressions used the compact profile. Detection comparisons used separate supported populations.
 - **Partition format:** Uses standard-library deterministic gzip JSONL (`mtime=0`) pending future owner approval of `PyArrow` / Parquet in `supply_chain/locks/research-cpu.lock.txt`.
-- **Pending review & ADRs:** Independent read-only review and owner review/acceptance of proposed `ADR-19`, `ADR-20`, and `ADR-21` in [DECISIONS.md](../decisions/DECISIONS.md) remain open.
 - **Rollback:** No database migrations or lockfile changes were added. Phase 11 can be cleanly reverted by removing `src/geofintrust/datasets/`, `tests/test_phase11_dataset_release.py`, `docs/research/DATA_CARD_PHASE11.md`, and this report, and restoring `supply_chain/policy.json`, `tools/check_kit.py`, and documentation entries without affecting Phases `00`–`10` or database state.
-
-## Next permitted milestone and owner decision
-
-- **Next planned milestone:** **Phase 12 · Point-in-time features and benchmark protocol** (depends on Phase `11`, awaiting separate explicit owner authorization).
-- **Owner decisions requested:** Review and accept proposed `ADR-19` (Phase 09), `ADR-20` (Phase 10), and `ADR-21` (Phase 11), decide whether to authorize Phase 12, and indicate whether any Git staging or commit action is desired (no Git operation has been performed).
