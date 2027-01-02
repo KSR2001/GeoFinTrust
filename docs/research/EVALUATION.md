@@ -8,15 +8,15 @@ For the proposed 90-day run, an illustrative chronological split uses days 1–5
 
 ## Ablations
 
-| Run | Change | What to compare |
-|---|---|---|
-| E0 | Fixed rule and tabular baselines | Reference workload and missed incidents |
-| E1 | LSTM Autoencoder and TCN | Unsupervised versus supervised signal |
-| E2 | Causal Transformer without spatial data | Temporal signal |
-| E3 | Add observed geography only | Marginal spatial value |
-| E4 | Add uncertainty and source masks | Main hypothesis against E3 |
-| E5 | Remove device or financial modality in turn | Dependence on a single modality |
-| E6 | Optional TranAD-inspired or temporal graph variant | Additional value versus cost |
+| Run | Change | Status (ADR-24) | What to compare |
+|---|---|---|---|
+| E0 | Fixed rule and tabular baselines | Active (Phases 12, 16) | Reference workload and missed incidents |
+| E1 | LSTM Autoencoder and TCN | Active (Phases 13, 16) | Unsupervised versus supervised signal |
+| E2 | Causal Transformer without spatial data | `DEFERRED` (Phase 14) | Temporal signal (resumes after Phase 32 under separate authorization) |
+| E3 | Add observed geography only | Reduced study in Phase 16 (`ABL-TCN-OBS-GEO-ONLY-V1`); full Transformer `DEFERRED` (Phase 15) | Marginal spatial value |
+| E4 | Add uncertainty and source masks | Reduced study in Phase 16 (`ABL-TCN-GEO-UNCERT-V1`); full Transformer `DEFERRED` (Phase 15) | Main hypothesis against E3 |
+| E5 | Remove device or financial modality in turn | Reduced study in Phase 16 (`ABL-TCN-NO-DEVICE-V1`, `ABL-TCN-NO-FINANCIAL-V1`); full Transformer `DEFERRED` (Phase 15) | Dependence on a single modality |
+| E6 | Optional TranAD-inspired or temporal graph variant | TranAD `DEFERRED` (Phase 14); temporal graph `SKIPPED BY OWNER / OUT OF SCOPE` (Phase 36) | Additional value versus cost |
 
 Keep evaluation examples identical across comparable variants. Match relevant operating points on validation only. Report macro and per-type results. In each holdout report sample and incident counts and separate out unsupported segments.
 
@@ -90,3 +90,48 @@ PYCODE
 The measured replay used the release builder and the two default runners in the same order as this helper. The helper packages the support checks and aggregate extraction for subsequent reviews. For the compact control, load the module through the same command, create its compact release and call the default Phase 13 benchmark. Include all predeclared runs and read the representative flag before evaluating any ranking. Keep weights, generator state and row-level data private.
 
 Use event-level precision and recall at the saved validation threshold. The frozen workload is 50 total alerts per 1,000 benign observations on validation. Log breaches after transfer with the original cutoff in place. The budget denominator excludes incident events. Score grouped average precision with 200 bootstrap samples by tenant and subject. Assess the supported chronological, subject and transfer results separately. The pooled family audit uses the unique union of test, reserved subjects and unseen-scenario events with development and purged cases excluded. Neither that audit nor earlier historical scripts select an architecture. Reserve operational review for the owner and independent reviewers.
+
+## Frozen Phase 16 confirmatory protocol (P16-CONF-V1)
+
+**Frozen before fitting · 2027-01-01 UTC.** Under [ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), Phase 16 evaluates the five registered Phase 12–13 models (`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) alongside a focused location-uncertainty ablation on fresh confirmatory synthetic populations, without building deferred Phase 14–15 Transformers. Prior R2c populations (`GFT-R2-A` offset 42 and `GFT-R2-B` offset 142) are treated as known historical evidence.
+
+### Research questions and fresh holdout populations
+
+1. **RQ1 (Confirmatory selection):** Across fresh chronological, customer-disjoint, unseen-region, unseen-scenario (`PAIR-08`), and frozen independent-population transfer holdouts under the validation budget (`<= 50` total alerts per 1,000 benign events), how do all five registered models perform, and does any candidate satisfy all predeclared lab-promotion gates?
+2. **RQ2 (Location-uncertainty ablation):** Using `NEURAL-CAUSAL-TCN-V1` (selected pre-fit as the sole existing trainable supervised sequence model encoding temporal, device, financial, geographic, confidence, precision, availability, missingness, and proxy signals), does explicit uncertainty representation (Variant C) reduce false challenges for legitimate VPN users, mobile-network users, and travellers at matched recall and comparable coverage relative to no geography (Variant A) and observed geography without confidence or source-quality signals (Variant B), and how dependent is it on device (Variant D1) and financial (Variant D2) modalities?
+3. **RQ3 (Calibration and carried-forward Phase 14 checks):** Are probability outputs calibrated (measured by Brier score and Expected Calibration Error `ECE` across 10 equal-width bins), does calibration-only post-hoc Platt scaling improve probability accuracy, and do models satisfy cold-start auditing, strict future-event perturbation invariance (`<= 1e-5`), and genuinely unseen incident family (`PAIR-08` `coordinated_accounts`) evaluation?
+
+Generate two fresh, untouched synthetic populations via unchanged generator `11.1` and approved geography `GEO-NRW-MS-DO@2026.12.30-r1`: **P16-C** (`GFT-P16-C`, tenant prefix `SIM-P16-C`, `seed_offset = 242`) and **P16-D** (`GFT-P16-D`, tenant prefix `SIM-P16-D`, `seed_offset = 342`). Neither `P16-C` nor `P16-D` is scored or inspected for model tuning prior to protocol freeze.
+
+#### Support amendment P16-CONF-V1a (pre-fit, zero models scored)
+
+The initial `P16-CONF-V1` draft (`20` shards × `32` customers × `24` days × `3` paired replicates, `10 / 4 / 3 / 7` days) stopped cleanly at the pre-fit support gate BEFORE any model fitting or scoring (`0` models fitted or scored): `C-customer calibration` (`0` episodes), `C-region validation` (`5`), `C-region calibration` (`0`), `C-region test` (`4`), `D-customer calibration` (`0`), and `D-customer test` (`6`) fell below the `>= 8` episode floor because `replicates_per_pair = 3` reserved 15 of 32 subjects per shard for `PAIR-08` (`unseen_scenario_holdout`), colliding with `PAIR-02`–`PAIR-06` subjects under 1-indexed replicate scheduling.
+
+Disclosed strictly as a support-only prospective amendment (zero models fitted or scored on the rejected design): **`P16-CONF-V1a`** retains the exact fresh namespaces and seed offsets (`GFT-P16-C` offset `242`, `GFT-P16-D` offset `342`), unchanged generator `11.1`, approved geography `GEO-NRW-MS-DO@2026.12.30-r1`, support minima (`>= 8` episodes, `>= 5` positive composite subjects, `>= 100` negatives across `train`, `validation`, `calibration`, `test`, `reserved`, and `C->D transfer`), 6-hour purges, 24-hour embargo, budget (`<= 50` total alerts/1k benign), search grids, neural seeds `(1301, 1302, 1303)`, ablation variants, and G1–G6 selection gates, while amending only the shard/horizon schedule to `48` isolated shards × `16` customers (`768` composite subjects per population), `20` local days, `1` paired replicate per shard, chronological split fractions `0.60 / 0.15 / 0.10` (`12 / 3 / 2 / 3` days for train / validation / calibration / test), and a `100,000`-event ceiling. This separates the four non-colliding pairs cleanly across `train` (`PAIR-01`), `validation` (`PAIR-05`), `calibration` (`PAIR-06`), and `test` (`PAIR-07`), providing mature positive support in every development and evaluation partition (including `calibration`). Because `PAIR-06` benign lookalikes (`36h` adjudication) fall in the calibration embargo boundary, strict `valid_travel_without_fraud` (`PAIR-06` benign) is expected to be empty on `non_train_eval` and must be reported as unsupported while `observed_legitimate_travel` (benign travel cohort + ADR-13 physical movement), `mobile_network_users`, and `established_vpn_users` carry full support. Family concentration across chronological partitions remains an explicit study limitation.
+
+### Pre-fit support gates, blinding and uncertainty method
+
+Run `verify_evaluation_binding()`, `leakage_audit.all_checks_passed`, `ledger_reconciliation.reconciled`, `T06` future-invariance, and offline/online parity before any feature or label join. Require at least `8` distinct positive episodes, `5` positive composite subjects, and `100` negatives in each of `validation`, `calibration`, `test`, `reserved` (`customer_disjoint_holdout` / `unseen_region_holdout`), and `C->D transfer` across `C-customer`, `C-region`, and `D-customer`. Record any failed support gate and any prospective amendment before fitting. Tune hyperparameters, thresholds (budget `<= 50` total alerts per 1,000 benign validation events), matched-recall operating points, and neural representative seeds strictly on `validation`. Fit post-hoc Platt calibrators strictly on `calibration` only. Score all final holdouts and `C->D transfer` once with frozen parameters, scalers, thresholds, and calibrators. Compute 95% confidence intervals using 200-replicate `composite_subject` cluster bootstrap; suppress intervals and rate claims when subgroup support is empty.
+
+### Location-uncertainty ablation variants
+
+Run all five variants on identical `P16-C` customer-fold and `C->D` transfer examples across 3 seeds `(1301, 1302, 1303)` (`L = 32`, 14 epochs, batch size 32, CPU-only) and register each ID under `T25`:
+
+- **Variant A (`ABL-TCN-NO-GEO-V1`, 43 dims):** Removes all geographic values and masks (`physical_confidence`, `physical_precision_meters_log1p`, `observed_region_transition_count_24h`, `implied_min_physical_speed_mps_log1p`, `physical_position_present`, `network_endpoint_present`, `proxy_confirmed_or_possible`, `network_endpoint_seen_before`).
+- **Variant B (`ABL-TCN-OBS-GEO-ONLY-V1`, 46 dims):** Adds only the 3 observed geographic values (`observed_region_transition_count_24h`, `implied_min_physical_speed_mps_log1p`, `network_endpoint_seen_before`) with no confidence, precision, availability, proxy/source-quality indicators, or geo missingness masks. Preserves the mandatory ADR-13/T04 invariant (network endpoints never produce physical speed).
+- **Variant C (`ABL-TCN-GEO-UNCERT-V1`, 59 dims):** Full `seq-1.0` representation adding confidence, precision radius, physical/network availability, proxy indicator, and explicit missingness/inapplicability masks.
+- **Variant D1 (`ABL-TCN-NO-DEVICE-V1`, 51 dims):** Removes device features and masks from Variant C (`prior_distinct_devices_count`, `observed_device_present`, `device_seen_before`, `device_changed_from_prev_event`).
+- **Variant D2 (`ABL-TCN-NO-FINANCIAL-V1`, 45 dims):** Removes financial features and masks from Variant C (`amount_minor_log1p`, `amount_deviation_zscore`, `amount_ratio_to_prior_mean_log1p`, `prior_distinct_intents_10m`, `is_transfer_event`, `new_beneficiary_flag`, `beneficiary_familiar`).
+
+### Predeclared lab-candidate selection gates (G1–G6)
+
+Every registered candidate receives an explicit **`promote-for-lab`**, **`retain-for-research`**, or **`reject`** disposition. Qualification for **`promote-for-lab`** (freezing an artifact for Phase 17) requires passing all six gates without test retuning:
+
+- **G1 (Integrity & causality):** Release integrity, `T06`, offline/online parity, and (for neural models) causal future-perturbation max diff `<= 1e-5` and safe non-pickle artifact roundtrip/tamper checks pass. Only runs with enforced, passing support gates and the frozen P16-CONF-V1a population, benchmark and sequence settings may produce a lab manifest. Exploratory runs report a blocked selection.
+- **G2 (Workload stability):** Total alerts per 1,000 benign events `<= 50.0` on validation AND on all four confirmatory slices (`C-customer test`, `C-region test`, `D-customer test`, `C->D frozen transfer`), verified across both validation-selected representatives and all neural initializations (`seed_breaches`).
+- **G3 (Detection floor):** On each fold's validation-selected representative, event recall `>= 0.25`, episode recall `>= 0.50`, and stepwise AP `>= 0.40` across all four confirmatory slices (`C-customer test`, `C-region test`, `D-customer test`, `C->D transfer`), plus episode recall `>= 0.25` on `C-customer` `unseen_scenario_holdout` (`PAIR-08`).
+- **G4 (Subgroup safety & coverage):** On the `C-customer` validation-selected representative, coverage `= 1.0` and false-challenge rate `<= 0.05` on supported `established_vpn_users`, `mobile_network_users`, and `observed_legitimate_travel` slices on `C-customer` and `C->D transfer`.
+- **G5 (Calibration & score honesty):** Score semantics accurately labelled (`rule_severity`, `unsupervised_anomaly`, `uncalibrated_probability`, or `calibrated_probability`); if promoted as a probability model, dedicated `calibration`-fitted Platt scaling on the `C-customer` representative must yield `ECE <= 0.05` on `C-customer test` and `C->D transfer` without degrading Brier score. The test and transfer assessments must share one verified calibrator and threshold. A rounded calibrated score that changes alert decisions on validation, test, pooled evaluation or transfer invalidates the operating point for promotion.
+- **G6 (CPU resource bound):** Maximum median model-only single-event inference latency across fold representatives `<= 5,000 us` on CPU-only execution with bounded memory.
+
+Non-qualifying candidates are assigned **`reject`** under the implemented Phase 16 rule when `mean confirmatory AP < 0.25` and `G3` fails, and **`retain-for-research`** otherwise (while remaining archived in `T25` and rerun as comparators under `ADR-24`). Independent technical review (`M-02`, `M-04`, `M-05`) recommended that before post-Phase-32 deferred research resumes, an explicit owner-approved ADR should (i) tighten the `reject` criterion for triple-gate failures (e.g., `NEURAL-LSTM-AE-V1`), (ii) align worst-seed vs representative-seed rules across `G2`–`G6`, (iii) separate false-positive workload (`FP / 1k benign`) from total alert capacity (`(TP+FP) / 1k benign`), and (iv) add `new_beneficiary_transfers` FCR to `G4`. If no candidate satisfies G1–G6, keep the Phase 16 promotion gate **BLOCKED** and identify the exact correction or evidence required; never force a winner.

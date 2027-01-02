@@ -233,6 +233,8 @@
     "src/geofintrust/models/__init__.py",
     "src/geofintrust/models/contracts.py",
     "src/geofintrust/models/neural.py",
+    "src/geofintrust/models/phase16_contracts.py",
+    "src/geofintrust/models/phase16_selection.py",
     "src/geofintrust/models/sequences.py",
     "src/geofintrust/models/training.py",
     "src/geofintrust/operator_cli/__init__.py",

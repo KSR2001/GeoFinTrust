@@ -29,7 +29,7 @@ These are reserved relative patterns for development outputs. Keep real secrets 
 | Checkpoints and weights | `checkpoints/` and `weights/` |
 | Local AI model files | `models/local/` |
 | Local credential overrides | `.local-credentials/` reserved for exclusion, never a secret distribution mechanism |
-| Generated reports and temporary exports | `reports/generated/` and `exports/tmp/` |
+| Generated reports, Phase 39 local-only archive and temporary exports | `reports/generated/` and `exports/tmp/` (keep strictly outside Git, GitHub, releases, full-plan mirror, and external services) |
 
 Keep reviewed synthetic fixtures under `examples/` or `tests/fixtures/`. Direct Python modules in the two IAM source packages are eligible for tracking. Keep private credentials out of source packages. Docker validation checks only the closed policy file until a separately reviewed build exists.
 
@@ -37,6 +37,6 @@ Keep reviewed synthetic fixtures under `examples/` or `tests/fixtures/`. Direct 
 
 The kit checker compares direct Markdown children of the root, `docs/`, registered documentation subdirectories, `examples/` and `templates/` with its manifest. Register new approved locations explicitly. It does not traverse subtrees or read unregistered files. Keep generated and private material outside reviewed locations. Symlinks are excluded from discovery and forbidden for required inputs.
 
-Use unindented ATX headings, one roadmap chapter per module, the existing second-level section labels and exactly `### NN · Title` for phases. Reserve numeric phase headings for the roadmap. Backtick and tilde fences of at least three characters exclude examples. Use inline relative Markdown links with simple fragments. The checker is a structural subset of Markdown. It does not interpret HTML, nested container syntax, reference links, escaped delimiters or renderer-specific anchor collisions. Review rendered documents separately.
+Use unindented ATX headings, one roadmap chapter per module, the existing second-level section labels and exactly `### NN · Title` for phases. Reserve numeric phase headings for the roadmap. Preserve complete `00–39` numbering even when phases are `DEFERRED` (14–15) or `SKIPPED BY OWNER / OUT OF SCOPE` (33–38) under [ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive); the kit checker verifies both complete numbering and explicit lifecycle status tags across the roadmaps and [project status](../../PROJECT_STATUS.md). Backtick and tilde fences of at least three characters exclude examples. Use inline relative Markdown links with simple fragments. The checker is a structural subset of Markdown. It does not interpret HTML, nested container syntax, reference links, escaped delimiters or renderer-specific anchor collisions. Review rendered documents separately.
 
 Keep the consolidated plan's mirrored sections separated by a horizontal rule with blank lines. Adjust links to the repository root. Phase reports remain separate historical records. The privacy checker uses ordered synthetic Git path probes and reports failures by one-based position across exclusions followed by eligible paths. It does not inspect file contents or prove confidentiality.
