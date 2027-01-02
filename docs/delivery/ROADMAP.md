@@ -11,13 +11,15 @@ Ship one working journey early. A customer in Münster uses a device whose netwo
 |---|---|---|
 | A · Foundation | 00–04 | One event and one policy travel through a reproducible local test |
 | B · First demonstration | 05–10 | Synthetic money movement, a live-updating local map and an evidence-backed investigation |
-| C · Research release | 11–17 | Reproducible evaluations of deep learning with spatial uncertainty |
-| D · Integrated lab | 18–22 | Real Keycloak login and controlled decisions against a simulated bank |
+| C · Research release | 11–13, 16–17 (14–15 DEFERRED) | Reproducible evaluations of baselines and sequence models with focused location-uncertainty ablation; deferred Transformer research resumes after 32 under separate authorization |
+| D · Integrated lab | 18–22 | Real Keycloak login and controlled decisions against a simulated bank (no Phase 14/15 Transformer prerequisite) |
 | E · Governance and local agents | 23–28 | Policy assessments and restricted agent workflows, including a no-MCP path |
 | F · Public candidate | 29–32 | Reproducible self-hosted distribution and operating evidence |
-| G · Institution-specific deployment | 33–35 | Separately approved shadow, advisory and optional limited enforcement |
-| R · Research extensions | 36–38 | Optional experiments with independent go/no-go decisions |
-| Final archive | 39 | Owner-authorized research synthesis and reproducibility review |
+| G · Institution-specific deployment | 33–35 (SKIPPED BY OWNER / OUT OF SCOPE) | Removed from active project scope; original numbers and historical references preserved for traceability |
+| R · Research extensions | 36–38 (SKIPPED BY OWNER / OUT OF SCOPE) | Removed from active project scope; original numbers and historical references preserved for traceability |
+| Final archive | 39 (LOCAL ONLY) | Owner-authorized local-only research synthesis and reproducibility archive; remains strictly outside Git and all publication or sync workflows |
+
+**Revised sequence and rationale ([ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)).** On 2027-01-01 UTC the owner authorized deferring Phases 14 and 15 until after Phase 32 so the repository can validate and select from the five implemented models (`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) alongside a focused location-uncertainty experiment in Phase 16, then complete local inference (Phase 17) and the full integrated lab, governance, security, resilience, packaging, and adoption milestones (Phases 18–32) without assuming deferred Transformer architectures already exist. Phases 33–38 are marked `SKIPPED BY OWNER / OUT OF SCOPE` and removed as prerequisites for final completion while retaining original numbering and controls still needed by Phases 18–32. Phase 39 remains the final synthesis with a `LOCAL ONLY` delivery policy and a fresh explicit owner-instruction gate.
 
 Each phase below defines a separate issue or work package. The lead is responsible for producing the specified evidence. A solo developer can hold the engineering roles. Independent institution approvals require actual designated reviewers. A failed gate leaves that capability unavailable. Work on unrelated milestones can continue. Keep original baseline results when later designs change.
 
@@ -128,30 +130,33 @@ Each phase below defines a separate issue or work package. The lead is responsib
 - **Exit evidence** Models exceed trivial sanity tests on known separable fixtures and reveal limitations on realistic data. Record three seed runs where feasible, peak memory, losses, false alerts and model cards. No success claim depends on outperforming a baseline.
 
 ### 14 · Self-supervised temporal anomaly model
-**Owner** ML • **Depends on** 13.
+**Status** DEFERRED (until after Phase 32; available as future research under separate owner authorization) • **Owner** ML • **Depends on** 13 (resumption after 32 requires separate authorization and a fresh untouched test population).
 
+- **Deferred resumption rule ([ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Original objectives and exit criteria below are preserved intact. When resumed after Phase 32, evaluate on a fresh, untouched synthetic test population with the original five Phase 12–13 candidates rerun as comparators, then repeat Phase 16 selection and any affected Phase 17–32 checks if the selected candidate changes. Relevant checks for cold starts, future-event perturbations, and an unseen incident family are carried forward in Phase 16 without claiming completion of this Transformer architecture.
 - Train a small causal Transformer to predict the next event type and selected attributes from past activity. Compute surprise at the current event without giving the model its prediction target. Compare with a reconstruction model inspired by TranAD on suitable aligned features.
 - Separate scoring during a transfer request from analysis after it settles. Report any adaptation of a published architecture and avoid claiming an exact reproduction.
 - **Exit evidence** Future perturbations leave the current prediction unchanged. Validation residuals establish provisional alert thresholds. Evaluate cold start and an unseen incident family.
 
 ### 15 · Multimodal geospatial Transformer
-**Owner** ML and GIS • **Depends on** 14.
+**Status** DEFERRED (until after Phase 32, following Phase 14 under separate owner authorization) • **Owner** ML and GIS • **Depends on** 14.
 
+- **Deferred resumption rule ([ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Original objectives and exit criteria below are preserved intact. When resumed after Phase 32, evaluate on a fresh, untouched synthetic test population with the original five Phase 12–13 candidates rerun as comparators, then repeat Phase 16 selection and any affected Phase 17–32 checks if the selected candidate changes. A focused location-uncertainty ablation on an existing trainable model runs in Phase 16 to test the core uncertainty hypothesis early; it satisfies only the reduced part of `T07` and does not complete this architecture.
 - Fuse temporal event embeddings with device, financial, network and geographical encoders. Represent missingness and uncertainty explicitly. Produce separate compromise and fraud heads plus an anomaly score. Distinguish unknown from normal.
 - For stacked predictions, use out-of-fold upstream training scores or an independently frozen earlier model. Train on declared inputs, with validation-based probability calibration where justified.
 - **Exit evidence** Ablate geography, uncertainty and device features independently. Compare false challenges among legitimate VPN users at matched recall and comparable coverage. Archive the full results even if the hypothesis fails.
 
 ### 16 · Validation, selection and release candidate
-**Owner** Independent model reviewer where available • **Depends on** 12–15.
+**Owner** Independent model reviewer where available • **Depends on** 12–13 plus the focused location-uncertainty experiment (Phases 14–15 DEFERRED until after Phase 32; repeat Phase 16 selection if deferred research resumes).
 
-- Test time, customer, geography, scenario and seed holdouts. Measure review workload, precision–recall, event and incident recall, time to detection, alert volume, calibration, conditional error rates and inference performance.
-- Reconcile every baseline and model ID with a documented disposition, including failures, unavailable evaluations and limitations.
-- Select the most dependable candidate under the stated constraints. Keep the deep learning experiments even if a simple baseline is more suitable for a particular operation. Freeze weights, feature code, calibrator, policy and reference-data versions.
-- **Exit evidence** A reproducible comparison includes uncertainty intervals, failure examples, support counts and a documented promote/retain/reject decision. Synthetic validation alone authorizes lab use only.
+- Evaluate the five registered Phase 12–13 candidates (`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) on fresh confirmatory synthetic holdouts alongside the focused location-uncertainty experiment (Variants A–D) and carried-forward checks for cold starts, future-event perturbations, and a genuinely unseen incident family.
+- Test time, customer, geography, scenario and independent-population holdouts, separating refits from frozen transfer scoring. Measure review workload, precision–recall, event and incident recall, time to detection, alert volume, calibration where supported, conditional error rates, coverage, and inference performance.
+- Reconcile every baseline, neural model, experimental ablation variant, and deferred model ID with a documented disposition, including failures, unavailable evaluations and limitations (`T25`).
+- Select the most dependable candidate under the stated constraints without forcing a winner. Keep the deep learning experiments even if a simple baseline is more suitable for a particular operation. Freeze verified artifact, feature code, preprocessing, threshold, applicable calibrator, policy and reference-data versions for Phase 17 only if a candidate qualifies.
+- **Exit evidence** A reproducible comparison includes uncertainty intervals, failure examples, support counts, calibration assessment, location-uncertainty findings, and a documented promote-for-lab/retain-for-research/reject decision. Synthetic validation alone authorizes lab use only.
 
 ### 17 · Local inference and replay parity
-**Owner** ML platform • **Depends on** 16.
+**Owner** ML platform • **Depends on** 16 (requires Phase 16 to select and freeze a suitable lab candidate; makes no assumption that deferred Phase 14 or 15 architectures exist).
 
-- Serve a verified weight artifact on CPU by default. Keep training separate from the demo. Check file provenance, schema compatibility and limits before inference. Record feature version, prediction time, uncertainty and reason codes.
-- Measure cold start, throughput, peak memory and p50/p95/p99 latency. Add explicit degraded and unavailable states.
+- Serve a verified weight or parameter artifact for the Phase 16 frozen lab candidate on CPU by default. Keep training separate from the demo. Check file provenance, schema compatibility and limits before inference. Record feature version, prediction time, uncertainty and reason codes.
+- Measure cold start, throughput, peak memory and p50/p95/p99 latency. Add explicit degraded and unavailable states. Repeat Phase 17 and downstream affected checks if future post-Phase-32 deferred research changes the selected candidate.
 - **Exit evidence** Offline and online predictions agree within declared tolerances for the same histories. Corrupt artifacts, missing dependencies and timeouts never silently yield a low-risk response.

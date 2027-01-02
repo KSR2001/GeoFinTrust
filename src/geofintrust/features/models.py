@@ -11,9 +11,13 @@ SECURITY & RESEARCH BOUNDARY:
 
 from __future__ import annotations
 
+import hashlib
+import json
+import math
+from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from geofintrust.contracts.common import (
     ContractModel,
@@ -108,3 +112,46 @@ class PointInTimeFeatureVector(ContractModel):
 
     # Deterministic feature content digest for T06 & offline/online parity verification
     feature_sha256: Sha256Hex
+
+    @model_validator(mode="after")
+    def _check_finite_floats(self) -> PointInTimeFeatureVector:
+        for field_name in type(self).model_fields:
+            val = getattr(self, field_name)
+            if isinstance(val, float) and not math.isfinite(val):
+                raise ValueError(f"Feature field {field_name!r} must be finite (got {val!r})")
+        return self
+
+    def compute_feature_sha256(self) -> str:
+        """Compute canonical SHA-256 matching ``PointInTimeFeatureExtractor``."""
+        raw = self.model_dump(
+            mode="python", exclude={"feature_schema_version", "feature_sha256"}
+        )
+        digest_payload = {
+            k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in raw.items()
+        }
+        encoded = json.dumps(
+            digest_payload, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    def verify_integrity(self) -> None:
+        """Verify all float fields are finite and ``feature_sha256`` matches canonical fields."""
+        for field_name in type(self).model_fields:
+            val = getattr(self, field_name)
+            if isinstance(val, float) and not math.isfinite(val):
+                raise ValueError(f"Non-finite float in feature field {field_name!r}")
+        if self.occurred_at > self.decision_at or self.available_at > self.decision_at:
+            raise ValueError("Feature evidence is outside the decision cutoff")
+        if self.implied_min_physical_speed_mps is not None and (
+            self.location_source_kind == "network_endpoint"
+            or not self.physical_position_present
+            or self.physical_speed_suppression_reason is not None
+            or self.physical_confidence is None
+            or self.physical_confidence < 0.80
+            or self.physical_precision_meters is None
+            or self.conservative_physical_separation_meters is None
+        ):
+            raise ValueError("Physical speed requires unsuppressed physical evidence")
+        expected = self.compute_feature_sha256()
+        if self.feature_sha256 != expected:
+            raise ValueError("PointInTimeFeatureVector feature_sha256 integrity verification failed")

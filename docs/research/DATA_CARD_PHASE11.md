@@ -37,6 +37,25 @@ The next table shows eligible events, positive events and distinct positive epis
 
 The regional reservation covers every subject whose home or workplace is in the designated municipality. The generator and approved geographic reference bundle are common. The customer and regional assignments can overlap. Scenario and subject challenges can also overlap. Count their union once in the secondary evaluation. Transfer uses only the 9,276 B final targets including 912 positive events in 96 synthetic episodes across 192 positive composite customers. The same population supplies a separate B refit with different eligibility. All comparison results share the support and selection limitations in the [register](MODEL_EVALUATION_REGISTER.md).
 
+### Confirmatory Phase 16 populations (P16-CONF-V1a)
+
+**2027-01-02 UTC · synthetic confirmatory releases.** To evaluate Phase 16 without reusing R2c (`A`/`B`) outcomes, two fresh untouched synthetic populations (`GFT-P16-C` and `GFT-P16-D`) were generated under prospective amendment `P16-CONF-V1a` (`48` shards × `16` customers = `768` synthetic subjects per population, `20` local days `2026-11-01T23:00:00Z` to `2026-11-21T23:00:00Z`, `12`/`3`/`2`/`3`-day chronological splits, `6h` purge, `24h` label embargo, `1` paired replicate per shard, fresh disjoint private seed offsets). Both releases passed `verify_evaluation_binding()`, double-entry EUR ledger reconciliation (`768` accounts, `0` unbalanced journals, `0` negative accounts, `0` orphan reversals, `0` EUR net balance), and all six leakage audits (`all_checks_passed = True`).
+
+| Confirmatory release | Manifest SHA-256 | Observable stream SHA-256 | All events | Train | Validation | Calibration | Test | Purged |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| `GFT-P16-C` | `b48de6bc651293ecfd7517f6638f1768dc82fbee2f99877891157d519075578f` | `96a2579a532c10bd91419c154a1f8243c2e85412f6c6072b7824b1c8ad3058d4` | 62,834 | 36,656 | 7,493 | 5,642 | 9,789 | 3,254 |
+| `GFT-P16-D` | `0eab5d4fb51046a1e41b9dc177f8f66cfb3bf2225da0ec372f5eab7ed28b10e5` | `319dc3308cccf0f3432bef649f3d620d550c1707bef233d2ec3018ec74a278c2` | 62,642 | 36,742 | 7,235 | 5,644 | 9,706 | 3,315 |
+
+Unlike R2c (which had `0` calibration positives), `P16-CONF-V1a` passed all `16/16` pre-fit support gates including mature calibration positives across every refit (eligible events / positive events / distinct positive episodes):
+
+| P16-CONF-V1a refit | Train | Validation | Calibration | Chronological test | Reserved subjects (all eligible dates) |
+|---|---:|---:|---:|---:|---:|
+| `C-customer` | 18,988 / 174 / 29 | 3,973 / 136 / 34 | 3,078 / 175 / 35 | 5,243 / 352 / 44 | 12,218 / 479 / 94 |
+| `C-region` | 8,050 / 90 / 15 | 1,656 / 64 / 16 | 1,242 / 80 / 16 | 2,187 / 128 / 16 | 39,466 / 1,389 / 233 |
+| `D-customer` | 19,037 / 156 / 26 | 3,942 / 160 / 40 | 3,046 / 200 / 40 | 5,163 / 328 / 41 | 12,512 / 475 / 91 |
+
+Frozen transfer (`C->D transfer`) scores `9,706` eligible `GFT-P16-D` test targets (`912` positive events across `96` episodes and `192` positive composite subjects). Disclosed limitation: `PAIR-06` benign lookalikes (`valid_travel_without_fraud`) fall on the calibration embargo boundary, yielding `0` eligible benign events on `non_train_eval` and `C->D transfer` (reported as unsupported); legitimate travellers are supported via `observed_legitimate_travel` (`1,062` / `651` benign events). See [the Phase 16 report](../delivery/PHASE_16_REPORT.md) and [EVALUATION.md](EVALUATION.md#frozen-phase-16-confirmatory-protocol-p16-conf-v1).
+
 ## Dataset identity and scale profiles
 
 | Profile | Config ID | Customers / Shards | Local Days (`Europe/Berlin`) | Chronological Splits (Train / Val / Cal / Test) | Purge / Embargo | Intended use |

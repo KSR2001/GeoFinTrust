@@ -1,6 +1,6 @@
 # Integration, governance and release roadmap
 
-Continue after the [foundation and research phases](ROADMAP.md). Individual prerequisites allow the identity and governance teams to begin compatible work earlier. The release designation requires all its earlier gates.
+Continue after the [foundation and research phases](ROADMAP.md). Individual prerequisites allow the identity and governance teams to begin compatible work earlier. The release designation requires all its active earlier gates. Under [ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), Phases 18–32 remain in active scope without assuming deferred Phase 14 or 15 Transformer architectures exist; Phases 33–38 are `SKIPPED BY OWNER / OUT OF SCOPE` and are not prerequisites for final completion; Phase 39 is `LOCAL ONLY` and requires a fresh explicit owner instruction.
 
 ## D · Connect real IAM to a simulated bank
 
@@ -117,24 +117,27 @@ Continue after the [foundation and research phases](ROADMAP.md). Individual prer
 - Ask another developer to start the demo, connect their own fictional event source, open the repository in a harness, investigate a case without MCP, map a new internal policy and recover from a failed upgrade using only documentation.
 - Resolve failures, record supported clients and tested versions, and label untested integrations. Include acceptance evidence, known limitations and data/model cards.
 - **Exit evidence** The adopter completes the journey without unpublished knowledge. Release as a self-hosted evaluation candidate. Stop here for the public portfolio goal.
+- **Post-Phase-32 deferred research gate ([ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** After Phase 32 closes, deferred Phase 14 and then Phase 15 may resume under separate explicit owner authorization. Any resumed comparison must use a fresh, untouched test population with the original five Phase 12–13 candidates rerun as comparators and must repeat Phase 16 selection. If the selected model changes, repeat Phase 17 and the affected integration, security, performance, packaging, and adoption checks. Keep the original Phase 32 evidence tied to the version actually tested.
 
 ## G · Deploy with an institution that explicitly sponsors a pilot
 
+> **Scope notice ([ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Phases 33–35 are **SKIPPED BY OWNER / OUT OF SCOPE**. They are removed from active project scope and are not prerequisites for final completion or Phase 39. Original numbering and historical descriptions remain below for traceability. Controls still required by retained Phases 18–32 (such as non-enforcement defaults, advisory separation, independent IAM checks, and rollback drills) remain in force under those active phases.
+
 ### 33 · Isolated shadow deployment
-**Owner** Institutional engineering, privacy, security and model risk • **Depends on** 32 and formal approval to process the proposed data.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Owner** Institutional engineering, privacy, security and model risk • **Depends on** 32 and formal approval to process the proposed data (not active; not a prerequisite for Phase 39).
 
 - Map fields and scope to the actual legal entity, obtain required approvals, define retention and access, use internal secrets and certificates, and enable read-only copies of authorized events. Disable external LLMs. Keep real data outside all developer and public workspaces.
 - Compare to existing decisions, reconcile lost events and collect independently adjudicated outcomes after the relevant fraud label delay. Estimate segment performance and review workload. Document label selection bias.
-- **Exit evidence** The institution confirms data quality, privacy, reliability, coverage and model suitability against pre-agreed thresholds on mature outcomes. The shadow system cannot affect a customer action. Without a sponsor this phase remains pending.
+- **Exit evidence** The institution confirms data quality, privacy, reliability, coverage and model suitability against pre-agreed thresholds on mature outcomes. The shadow system cannot affect a customer action. Without a sponsor this phase remains skipped and out of scope.
 
 ### 34 · Analyst advisory service
-**Owner** Institutional fraud team • **Depends on** 33 and approval to display live cases.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Owner** Institutional fraud team • **Depends on** 33 and approval to display live cases (not active; not a prerequisite for Phase 39).
 
 - Limit use to a trained group. Add evidence links to existing case workflows, monitor unsupported explanations, alert fatigue, subgroup friction, appeal routes and analyst overrides. Require human disposition. Validate real response and incident procedures.
 - **Exit evidence** A reviewed pilot shows acceptable workload and net operational value. Document residual risks, kill-switch ownership and approval to continue, narrow or withdraw.
 
 ### 35 · Optional controlled enforcement
-**Owner** Institution's accountable service owner • **Depends on** 34 and a separate decision authorizing specific actions.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Owner** Institution's accountable service owner • **Depends on** 34 and a separate decision authorizing specific actions (not active; not a prerequisite for Phase 39).
 
 - Begin with an approved narrow action such as requesting additional verification for an eligible flow. Existing authentication, transaction binding and permission checks still apply. The institution retains final enforcement and exception handling.
 - Use explicit exposure limits, canary groups, delay and error budgets, independent customer safeguards, instant reversion to the pre-existing policy and periodic revalidation.
@@ -142,24 +145,27 @@ Continue after the [foundation and research phases](ROADMAP.md). Individual prer
 
 ## R · Optional research tracks
 
+> **Scope notice ([ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Phases 36–38 are **SKIPPED BY OWNER / OUT OF SCOPE**. They are removed from active project scope and are not prerequisites for final completion or Phase 39. Original numbering and historical descriptions remain below for traceability.
+
 ### 36 · Temporal account graph
-**Depends on** 16. Construct time-indexed account–beneficiary–device relationships with only past edges. Compare a simple linkage score with a compact graph neural network. **Exit evidence** Incremental value on held-out groups and resource cost, with no identity leakage or guilt by association.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Depends on** 16 (not active; not a prerequisite for Phase 39). Construct time-indexed account–beneficiary–device relationships with only past edges. Compare a simple linkage score with a compact graph neural network. **Exit evidence** Incremental value on held-out groups and resource cost, with no identity leakage or guilt by association.
 
 ### 37 · Machine identity anomaly detection
-**Depends on** 27. Simulate authorized and out-of-scope tool sequences for service accounts. Model sequence, volume, permissions, environment and rate deviations separately from customer behaviour. **Exit evidence** Evaluate unseen agent roles, legitimate maintenance bursts, false alerts and the continuing effectiveness of deterministic IAM.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Depends on** 27 (not active; not a prerequisite for Phase 39). Simulate authorized and out-of-scope tool sequences for service accounts. Model sequence, volume, permissions, environment and rate deviations separately from customer behaviour. **Exit evidence** Evaluate unseen agent roles, legitimate maintenance bursts, false alerts and the continuing effectiveness of deterministic IAM.
 
 ### 38 · Research publication and portability
-**Depends on** 16, 28. Compare alternate temporal architectures, a new region or source connector and the effect of spatial observation error. Conduct a literature review before any novelty claim. **Exit evidence** Publishable protocol, code provenance, negative results, reproducible figures and limitations. Exclude private evidence and copyrighted references from distributions.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Depends on** 16, 28 (not active; not a prerequisite for Phase 39). Compare alternate temporal architectures, a new region or source connector and the effect of spatial observation error. Conduct a literature review before any novelty claim. **Exit evidence** Publishable protocol, code provenance, negative results, reproducible figures and limitations. Exclude private evidence and copyrighted references from distributions.
 
 ## Final synthesis
 
 ### 39 · Final research report and reproducibility archive
-**Owner** Research and independent review • **Authorization** Requires an explicit future instruction from the repository owner. Never start automatically. Phase 38 remains an independent optional study.
+**Delivery policy** LOCAL ONLY • **Owner** Research and independent review • **Depends on** 32 (and any separately authorized post-Phase-32 deferred research in Phases 14–15 and associated re-selection; Phases 33–38 are SKIPPED BY OWNER / OUT OF SCOPE and are not prerequisites) • **Authorization** Requires a fresh, explicit owner instruction at execution time. Never start automatically.
 
-- Reconcile the complete [model inventory](../../templates/MODEL_EVALUATION_REGISTER.md) against experiments and report tables. Require a disposition for every implemented model and baseline, including failed and underperforming variants. Block unexplained gaps.
-- Freeze a reviewed evidence inventory. Mark missing institutional work deferred or unavailable. Include failed studies, unresolved risks and reproducibility gaps.
-- Follow the [report protocol](../research/REPORT_PROTOCOL.md) for all 33 sections, verified sources, anonymous Markdown and PDF, figures, tables and bibliography.
-- **Exit evidence** An independent reviewer rebuilds the report and replays the declared synthetic results from the versioned archive. Record discrepancies, rights, metadata and privacy checks. Publication needs separate approval.
+- **Local-only confinement ([ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** The final report, drafts, figures, bibliography, generated files, and reproducibility archive must remain strictly outside Git and all publication or synchronization workflows. Never upload them to GitHub, attach them to a release, include them in `GeoFinTrust-Full-Plan.md`, or submit them to an external service. Keep only the planning instructions and privacy-safe status in tracked documentation.
+- Reconcile the complete [model inventory](../../templates/MODEL_EVALUATION_REGISTER.md) against experiments and report tables. Require a disposition for every implemented model, baseline, experimental ablation, and deferred architecture, including failed and underperforming variants. Block unexplained gaps.
+- Freeze a reviewed evidence inventory. Mark deferred Phases 14–15 (if not resumed) as `DEFERRED` and Phases 33–38 as `SKIPPED BY OWNER / OUT OF SCOPE`. Include verified scientific references, methods, results, uncertainty, limitations, negative findings, and reproducibility evidence.
+- Follow the [report protocol](../research/REPORT_PROTOCOL.md) for all 33 sections, verified sources, anonymous Markdown and PDF, figures, tables and bibliography stored strictly in git-ignored local output paths.
+- **Exit evidence** An independent reviewer rebuilds the local report and replays the declared synthetic results from the local versioned archive. Record discrepancies, rights, metadata and privacy checks. Keep all generated Phase 39 deliverables local-only and untracked.
 
 ## Sizing and scope control
 

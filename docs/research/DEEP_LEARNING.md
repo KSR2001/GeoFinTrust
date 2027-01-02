@@ -15,12 +15,14 @@ For a new event at time t, build history strictly before the target, with an ava
 | Deterministic rules and tabular classifier | Fixed checks and supervised baseline | Detect shortcuts and test the value of temporal context |
 | Masked LSTM Autoencoder | Reconstruct sufficiently reliable benign histories with masked continuous and categorical losses | Investigate unknown deviations |
 | Causal TCN | Multi-label classification over time-aligned request windows | Compare causal convolutions with recurrent histories |
-| Causal event Transformer | Self-supervised next type, time gap and selected attributes | Score irregular event surprise |
-| Uncertainty-aware multimodal Transformer | Joint representations with distinct compromise and fraud heads | Primary research experiment |
-| TranAD-inspired variant | Reconstruct aligned multivariate windows with documented adaptation | Compare with event-based surprise on suitable observations |
-| Optional temporal graph | Past-only account, beneficiary and device associations | Detect linked patterns while controlling shared-resource false alarms |
+| Causal event Transformer | Self-supervised next type, time gap and selected attributes | `DEFERRED` (Phase 14, resumes after Phase 32 under separate owner authorization) |
+| Uncertainty-aware multimodal Transformer | Joint representations with distinct compromise and fraud heads | `DEFERRED` (Phase 15, resumes after Phase 14 under separate owner authorization); focused location-uncertainty ablation runs on an existing trainable model in Phase 16 |
+| TranAD-inspired variant | Reconstruct aligned multivariate windows with documented adaptation | `DEFERRED` (Phase 14, resumes after Phase 32 under separate owner authorization) |
+| Optional temporal graph | Past-only account, beneficiary and device associations | `SKIPPED BY OWNER / OUT OF SCOPE` (Phase 36 under ADR-24) |
 
-## Architecture of the main model
+## Architecture of the deferred multimodal geospatial Transformer (Phase 15)
+
+> **Scope status ([ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Phases 14 and 15 are **DEFERRED** until after Phase 32. Phase 16 executes confirmatory selection over the five implemented Phase 12–13 models plus a focused location-uncertainty experiment on an existing trainable model (`NEURAL-CAUSAL-TCN-V1`), without building the deferred Transformers. Phases 17–32 proceed without assuming these deferred architectures exist.
 
 ```text
 Identity + device + network → categorical embeddings ┐

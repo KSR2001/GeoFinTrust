@@ -1,8 +1,43 @@
 # Model evaluation register
 
-**Synthetic review · 2026-12-31 UTC.** The corrections to split membership, alert selection, average precision and sequence training invalidate the original comparison. Historical trial settings, subgroup counts and negative results remain in the [baseline report](../delivery/PHASE_12_REPORT.md) and [sequence report](../delivery/PHASE_13_REPORT.md). Each implementation has one record below. Reviewer roles are assigned to research and independent model review. As of 2027-01-01 UTC the owner has accepted the synthetic research decisions. All five candidates retain their research-only disposition.
+**Synthetic review · 2027-01-02 UTC (Phase 16 confirmatory update).** Historical Phase 12–13 compact and R2c synthetic comparison tables are preserved verbatim below. Under [ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), Phase 16 evaluated all five registered implementations on fresh untouched confirmatory populations (`GFT-P16-C` and `GFT-P16-D`, protocol `GFT-BENCH-P16-V1` / `P16-CONF-V1a`) alongside a focused location-uncertainty ablation (`ABL-TCN-*`) and calibration audit (`CAL-*-PLATT-V1`). **`BASE-RULE-TRAVEL-V1`** passed all six predeclared gates `G1`–`G6` and is assigned **`promote-for-lab`** (frozen manifest `8e5edf3cbdf9165c3068a01775b86f194069b50f41f3ab9a7e9af982e8c8435e`, [Phase 16 Model Card](MODEL_CARD_PHASE16.md), synthetic lab only). The remaining four registered models (`BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) and all seven experimental ablation/calibration wrappers are assigned **`retain-for-research`**. All 12 unique model IDs are reconciled below under `T25`. See [PHASE_16_REPORT.md](../delivery/PHASE_16_REPORT.md).
 
-## Corrected protocol
+## Confirmatory Phase 16 selection (P16-CONF-V1a)
+
+**Confirmatory synthetic study · 2027-01-02 UTC.** Protocol `P16-CONF-V1` failed pre-fit support gates with zero models fitted (`0` calibration positives) and was replaced pre-fit by prospective amendment `P16-CONF-V1a` ([EVALUATION.md](EVALUATION.md#frozen-phase-16-confirmatory-protocol-p16-conf-v1), [DATA_CARD_PHASE11.md](DATA_CARD_PHASE11.md#confirmatory-phase-16-populations-p16-conf-v1a)), passing `16/16` pre-fit support gates (`GFT-P16-C`: `62,834` events; `GFT-P16-D`: `62,642` events; `T06 = True`, `parity = True`, `sanity = True`; `result_sha256 = 82a63c3240d4700803d1987df7c987acb9fd88fe7c3e36ae3072c57509b9edc4`). Validation operating budget remained `50.0` total alerts per `1,000` benign events; bold workloads exceed `50.0/1k` at the frozen validation threshold.
+
+**Table P16-1. Five-model confirmatory comparison (representatives; all 27 seed rows in [PHASE_16_REPORT.md](../delivery/PHASE_16_REPORT.md)).**
+
+| Model ID (rev) | Score semantics | C-cust test AP / W/1k / Ep | C-reg test AP / W/1k / Ep | D-cust test AP / W/1k / Ep | C->D xfer AP / W/1k / Ep | Calibration audit (C-cust test / xfer) | Predeclared Gates (`G1`–`G6`) | Disposition |
+|---|---|---|---|---|---|---|---|---|
+| `BASE-RULE-TRAVEL-V1` (`12.1`) | `rule_severity` | 0.5712 / 32.51 / 44/44 | 0.5626 / 27.68 / 16/16 | 0.5649 / 29.99 / 41/41 | 0.5717 / 37.41 / 96/96 | Non-probability (inapplicable) | **ALL PASS** (`G1`–`G6`) | **`promote-for-lab`** |
+| `BASE-STAT-ROBUST-MAD-V1` (`12.1`) | `unsupervised_anomaly` | 0.7044 / 26.99 / 44/44 | 0.6881 / 22.34 / 16/16 | 0.8241 / **79.63** / 41/41 | 0.6784 / 32.41 / 96/96 | Non-probability (inapplicable) | FAIL `G2` (`D-test 79.63`) | `retain-for-research` |
+| `BASE-TAB-LOGREG-V1` (`12.1`) | `uncalibrated_probability` | 0.2278 / 10.84 / 44/44 | 0.2225 / 10.20 / 16/16 | 0.2244 / 9.93 / 40/41 | 0.3921 / 22.63 / 95/96 | Platt degraded Brier (`0.0605->0.0627`, `0.0747->0.0865`) | FAIL `G3`, `G5` | `retain-for-research` |
+| `NEURAL-LSTM-AE-V1` (`13.1`) | `unsupervised_anomaly` | 0.3630 / **145.37** / 44/44 | 0.3643 / **149.10** / 16/16 | 0.3816 / **162.77** / 41/41 | 0.3028 / **140.21** / 90/96 | Non-probability (inapplicable) | FAIL `G2`, `G3`, `G4` (VPN FCR `18.95%`) | `retain-for-research` *(unsuitable for lab)* |
+| `NEURAL-CAUSAL-TCN-V1` (`13.1`) | `calibrated_probability` via Platt (raw `uncalibrated_probability`) | 0.9423 / **79.94** / 44/44 | 0.7232 / **68.48** / 16/16 | 0.8138 / **58.74** / 41/41 | 0.9421 / **119.63** / 96/96 | Platt PASS: ECE `0.0543->0.0172` / `0.0540->0.0197`; Brier `0.0517->0.0107` / `0.0504->0.0162` | FAIL `G2` (8/9 fits `>50/1k`; `thr=1e-6` saturation) | `retain-for-research` |
+
+**Table P16-2. T25 complete 12-ID model register reconciliation (Phase 16 confirmatory + ablation + calibration).**
+
+| Model ID | Family / Variant | Rev | Scope & Artifact / Calibrator SHA-256 (prefix) | Primary Phase 16 Evidence | Disposition |
+|---|---|---:|---|---|---|
+| `BASE-RULE-TRAVEL-V1` | Deterministic rule (`rule_severity`) | 12.1 | Frozen lab manifest `8e5edf3c...` · artifact `b2c75dc0...` | Passed `G1`–`G6`; `C-test AP 0.5712`, `xfer AP 0.5717`, `W 27.7–37.4/1k`, `p50 0.96 µs` | **`promote-for-lab`** |
+| `BASE-STAT-ROBUST-MAD-V1` | Statistical (`unsupervised_anomaly`) | 12.1 | Artifact `531402b3...` | Failed `G2` (`D-test 79.63/1k`); `C-test AP 0.7044`, `xfer AP 0.6784`, `p50 7.71 µs` | `retain-for-research` |
+| `BASE-TAB-LOGREG-V1` | Classical tabular (`uncalibrated_probability`) | 12.1 | Artifact `da0689ed...` · cal `c78e3278...` | Failed `G3` (rec `0.12–0.21`) & `G5` (Brier degraded); `C-test AP 0.2278` | `retain-for-research` |
+| `NEURAL-LSTM-AE-V1` | Sequence autoencoder (`unsupervised_anomaly`) | 13.1 | Artifact `b0cc12b5...` (rep seed `1301`) | Failed `G2` (`138.6–177.1/1k`), `G3` (`AP < 0.40`), `G4` (VPN FCR `18.95%` / `10.01%`) | `retain-for-research` *(unsuitable for lab)* |
+| `NEURAL-CAUSAL-TCN-V1` | Causal multi-label TCN (`calibrated_probability` via Platt) | 13.1 | Artifact `cd19e1e0...` (rep seed `1302`) · cal `0cd8f857...` | Failed `G2` (`58.7–119.6/1k`, `thr=1e-6`); highest AP (`0.9423` / `0.9421`); Platt PASS | `retain-for-research` |
+| `ABL-TCN-NO-GEO-V1` | Ablation Variant A (`43` dims, no geo) | 13.1 | Rep seed `1302` (`0.0` geo leakage, `0.0` causal diff) | `C-test AP 0.8904`, `xfer AP 0.9240`; matched-recall `gap=0` on 3/3 seeds (`VPN FCR 0.54%`) | `retain-for-research` |
+| `ABL-TCN-OBS-GEO-ONLY-V1` | Ablation Variant B (`46` dims, obs geo only) | 13.1 | Rep seed `1301` (`0.0` uncert leakage, `0.0` causal diff) | `C-test AP 0.9416`, `xfer AP 0.9456`; matched-recall `thr=0.0` collapse on 2/3 seeds confounded by 6-decimal quantization (`H-02`) | `retain-for-research` |
+| `ABL-TCN-GEO-UNCERT-V1` | Ablation Variant C (`59` dims, geo + uncertainty) | 13.1 | Rep seed `1302` (exact match to `NEURAL-CAUSAL-TCN-V1`) | `C-test AP 0.9423`, `xfer AP 0.9421`; lower missing-GPS FCR vs B, overlapping VPN/mobile CIs; matched-recall B-vs-C inconclusive (`H-02`) | `retain-for-research` |
+| `ABL-TCN-NO-DEVICE-V1` | Ablation Variant D1 (`51` dims, no device) | 13.1 | Rep seed `1301` (`0.0` device leakage, `0.0` causal diff) | Largest AP drop (`C-test AP 0.5882–0.7150`, `xfer AP 0.6761–0.8178`); strong device dependence | `retain-for-research` |
+| `ABL-TCN-NO-FINANCIAL-V1` | Ablation Variant D2 (`45` dims, no financial) | 13.1 | Rep seed `1303` (`0.0` financial leakage, `0.0` causal diff) | High seed variance (`C-test AP 0.5417–0.9531`, rep `0.8773`, `xfer AP 0.8762`) | `retain-for-research` |
+| `CAL-TAB-LOGREG-PLATT-V1` | Post-hoc Platt wrapper (`BASE-TAB-LOGREG-V1`) | 16.0 | Calibrator `c78e3278...` (`a=0.0000`, `b=-2.8060`) | Calibration-only fit (`n=3,078`, `175` pos); cut ECE (`0.0587->0.0101`) but degraded Brier (`0.0605->0.0627`) | `retain-for-research` |
+| `CAL-CAUSAL-TCN-PLATT-V1` | Post-hoc Platt wrapper (`NEURAL-CAUSAL-TCN-V1`) | 16.0 | Calibrator `0cd8f857...` (`a=3.1893`, `b=39.8827`) | Calibration-only fit (`n=3,078`, `175` pos); cut test/xfer ECE (`0.0172`/`0.0197`) & Brier (`0.0107`/`0.0162`) | `retain-for-research` |
+
+## Historical corrected protocol (Phases 12–13)
+
+**Synthetic review · 2026-12-31 UTC.** The corrections to split membership, alert selection, average precision and sequence training invalidate the original Phase 12–13 compact comparison. Historical trial settings, subgroup counts and negative results remain in the [baseline report](../delivery/PHASE_12_REPORT.md) and [sequence report](../delivery/PHASE_13_REPORT.md). As of 2027-01-01 UTC the owner accepted the Phase 12–13 synthetic research decisions.
+
+### Corrected compact protocol
 
 Run `bench-1.1` on the Phase 11 compact fixture using the default Phase 12 protocol and the Phase 13 default three-seed CPU configuration. Keep validation and calibration out of aggregate evaluation. Reserve customer and scenario participants throughout model selection. Use the same target events and the validation operating budget across all five candidates. The [evaluation protocol](EVALUATION.md) defines eligibility and score handling.
 
@@ -157,20 +192,20 @@ The comparison uses the travel rule and robust MAD at the same validation budget
 
 ## Model record — BASE-RULE-TRAVEL-V1
 
-**Travel rule.** Apply a deterministic travel and session rule to independently supported physical locations. The single false alarm and five missed events prevent a clean operating claim.
+**Travel rule.** Apply a deterministic travel and session rule to independently supported physical locations (`score_semantics = "rule_severity"`, non-probability). On the historical compact fixture, the single false alarm and five missed events prevented an operating claim. Under Phase 16 confirmatory `P16-CONF-V1a`, `BASE-RULE-TRAVEL-V1` (`speed_threshold_mps = 35.0`, `threshold = 0.4`) passed all six predeclared gates `G1`–`G6` (`C-test AP 0.5712`, `xfer AP 0.5717`, `W 27.68–37.41/1k`, `100%` episode recall across all four slices and unseen `PAIR-08`, `p50 0.96 µs`) and is assigned **`promote-for-lab`** (frozen synthetic-lab manifest `8e5edf3cbdf9165c3068a01775b86f194069b50f41f3ab9a7e9af982e8c8435e`; see [MODEL_CARD_PHASE16.md](MODEL_CARD_PHASE16.md)).
 
 ## Model record — BASE-STAT-ROBUST-MAD-V1
 
-**Robust MAD.** Fit medians, scaled median absolute deviations and discrete surprise on benign training histories. Structural missingness and heavy-tailed observations motivate this frozen statistical baseline. Three detected events came from a small number of synthetic episodes. Zero false alerts here cannot establish the expected review burden.
+**Robust MAD.** Fit medians, scaled median absolute deviations and discrete surprise on benign training histories (`score_semantics = "unsupervised_anomaly"`, non-probability). Under Phase 16 confirmatory `P16-CONF-V1a`, it achieved higher mean confirmatory AP (`0.7238`) and very low benign FCR (`<= 0.07%`) on `C-customer`/`transfer`, but breached the `<= 50/1k` alert budget on `D-customer` (`79.63/1k`, failing `G2`) and had low `identity_compromise` (`3/34`) and `inconsistent_device_observations` (`1/25`) recall on `C-customer`. Disposition: **`retain-for-research`**.
 
 ## Model record — BASE-TAB-LOGREG-V1
 
-**Logistic regression.** Fit a regularized linear model to observable tabular signals and missingness indicators. All four test alerts were false. The predicted probabilities are uncalibrated.
+**Logistic regression.** Fit a regularized linear model to observable tabular signals and missingness indicators (`score_semantics = "uncalibrated_probability"`). Under Phase 16 confirmatory `P16-CONF-V1a`, it stayed within alert budget (`9.93–22.63/1k`) but failed `G3` (event recall `0.122–0.209`, AP `0.2225–0.3921`) and `G5` (`CAL-TAB-LOGREG-PLATT-V1` collapsed to slope `0.0` and degraded Brier `0.0605 -> 0.0627` on test and `0.0747 -> 0.0865` on transfer). Disposition: **`retain-for-research`**.
 
 ## Model record — NEURAL-LSTM-AE-V1
 
-**Masked LSTM autoencoder.** Reconstruct observed values on eligible benign histories. Use the reconstruction loss as an anomaly score. On the compact fixture no run found a useful validation operating point under budget. All three disabled alerts.
+**Masked LSTM autoencoder.** Reconstruct observed values on eligible benign histories (`score_semantics = "unsupervised_anomaly"`, non-probability). Under Phase 16 confirmatory `P16-CONF-V1a`, it failed three predeclared gates: `G2` (`138.6–177.1/1k` across all 9 fits with `460–1,072` false alerts), `G3` (`AP 0.303–0.382 < 0.40`), and `G4` (VPN FCR `18.95%`/`10.01%`, mobile FCR `6.49%`/`9.26%`, legitimate-travel FCR `6.50%`/`8.45%`). Unsuitable for lab promotion; retained only as a pre-frozen post-Phase-32 comparator (`mean AP 0.3529 >= 0.25`). Disposition: **`retain-for-research`**.
 
 ## Model record — NEURAL-CAUSAL-TCN-V1
 
-**Causal TCN.** Predict incident presence and supported concurrent threat families using left-padded temporal convolutions. On the compact fixture all runs missed the eight test positives at their selected cutoffs. One emitted five false alerts. Ranking varied sharply across runs. Unsupported threat heads have no estimate.
+**Causal TCN.** Predict incident presence and supported concurrent threat families using left-padded temporal convolutions (raw `uncalibrated_probability`; `calibrated_probability` only via `CAL-CAUSAL-TCN-PLATT-V1`). Under Phase 16 confirmatory `P16-CONF-V1a`, it achieved the strongest confirmatory discrimination (`C-test AP 0.9423`, `xfer AP 0.9421`, `p50 884.6 µs`), passed `G1`, `G3`, `G4` (all supported subgroup FCRs `<= 1.75%`), `G5` (Platt calibration reduced ECE `0.0543 -> 0.0172` and Brier `0.0517 -> 0.0107`), and `G6`, and hosted the 5-variant × 3-seed location-uncertainty ablation (`0.0` causal diff across all 15 runs). However, it failed `G2` (`58.7–119.6/1k` on 8/9 fits) and showed severe logit overfitting (`val BCE 5.75–15.41`, `thr = 1e-6`, `D-cust` seed `1301` dropping to `AP = 0.3051`). Disposition: **`retain-for-research`**.

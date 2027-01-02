@@ -2,7 +2,7 @@
 
 Open a record before each run. Freeze the question, metrics, review budget and split strategy before testing. Compare uncertainty-aware features with geography omitted and with naive location features at matched recall. Test whether gains persist for roaming, shared networks, proxies and legitimate travel. Follow the [evaluation protocol](EVALUATION.md) and [model designs](DEEP_LEARNING.md).
 
-Retain deterministic rules, statistical anomaly detection, classical machine learning, LSTM Autoencoder, causal temporal convolutional networks, self-supervised temporal prediction, event and multimodal geospatial Transformers, TranAD-inspired variants and optional temporal graph neural networks. Justify extensions and document departures from published methods.
+Retain deterministic rules, statistical anomaly detection, classical machine learning, LSTM Autoencoder and causal temporal convolutional networks in the active Phase 12–16 comparison. Under [ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), self-supervised temporal prediction, event and multimodal geospatial Transformers, and TranAD-inspired variants are `DEFERRED` (Phases 14–15) until after Phase 32 under separate owner authorization, and optional temporal graph neural networks (Phase 36) are `SKIPPED BY OWNER / OUT OF SCOPE`. Justify extensions and document departures from published methods.
 
 ## Reusable registers
 
@@ -37,9 +37,11 @@ For every implemented dashboard and important state, capture actual synthetic ru
 
 Capture the application area alone. Exclude desktop panels, browser profiles, notifications, accounts, usernames, terminals, local paths, device information and confidential data. Strip metadata and inspect pixels, filenames, layers and embedded metadata independently before inclusion. Reject and recapture any unsafe image.
 
-## Phase 39 publication specification
+## Phase 39 local-only archive specification
 
-Execution requires a new explicit repository owner instruction. Phase 38 is optional and independent. This protocol records requirements only.
+Execution requires a fresh, explicit repository owner instruction at execution time. Under [ADR-24](../decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), Phase 39 may proceed after Phase 32 and any separately authorized post-Phase-32 deferred research (Phases 14–15 and associated re-selection), without requiring Phases 33–38 (`SKIPPED BY OWNER / OUT OF SCOPE`). This protocol records requirements only and does not authorize generating the final report early.
+
+**Delivery policy: LOCAL ONLY.** The Phase 39 report, drafts, figures, bibliography, generated files, and reproducibility archive must remain strictly outside Git and all publication or synchronization workflows. Never upload them to GitHub, attach them to a release, include them in `GeoFinTrust-Full-Plan.md`, or submit them to an external service. Keep only the planning instructions and privacy-safe status in tracked documentation. Store local-only deliverables exclusively in git-ignored local output paths (such as `reports/generated/` or `research/evidence/`).
 
 Use genuine primary papers and authoritative technical documentation. Classify peer-reviewed research, preprints, technical standards, official software documentation and regulatory publications separately. Check the original publisher record, identifiers, version, corrections and cited claim before inclusion. Mark missing metadata with reasons. The [source register](../guides/SOURCES.md) is a starting list. Never invent references, outcomes, screenshots, deployments or compliance findings.
 
@@ -81,9 +83,9 @@ Use genuine primary papers and authoritative technical documentation. Classify p
 
 ### Archive acceptance
 
-Produce anonymous Markdown and PDF from one reviewed source with figures, tables, bibliography and linked evidence. Keep generated PDF output outside Git. Include a versioned manifest, rights inventory, integrity checks, code revision, software locks, synthetic regeneration recipes, configurations, commands, expected outputs, observed differences, negative results and replay limitations. Exclude private and institutional evidence. Mark inaccessible institutional phases deferred or unavailable.
+Produce anonymous local-only Markdown and PDF from one reviewed source with figures, tables, bibliography and linked evidence, keeping all generated files, drafts, figures, bibliography, and archive bundles strictly outside Git, GitHub, releases, `GeoFinTrust-Full-Plan.md`, and external services. Include a versioned manifest, rights inventory, integrity checks, code revision, software locks, synthetic regeneration recipes, configurations, commands, expected outputs, observed differences, negative results, uncertainty, limitations, and replay limitations. Exclude private and institutional evidence. Mark unresumed Phases 14–15 as `DEFERRED` and Phases 33–38 as `SKIPPED BY OWNER / OUT OF SCOPE`.
 
-Have an independent reviewer regenerate the artifacts in isolation, compare results against declared tolerances, verify citations and inspect the archive and document metadata for identifying details. Record failures and withhold unsupported claims. Archive acceptance does not authorize distribution.
+Have an independent reviewer regenerate the artifacts locally in isolation, compare results against declared tolerances, verify citations and inspect the archive and document metadata for identifying details. Record failures and withhold unsupported claims. Local archive acceptance does not authorize publication, upload, or external distribution.
 
 ## Model accounting from implementation through Phase 39
 

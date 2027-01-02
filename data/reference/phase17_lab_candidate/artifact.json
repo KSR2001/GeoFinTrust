@@ -1,0 +1,10 @@
+{
+  "artifact_format": "deterministic-rule-v12.1",
+  "artifact_sha256": "b2c75dc09dfdad05f655f63d73c03a5ef5672f55ce36b1f128a3959630fc60e5",
+  "feature_schema_version": "feat-1.0",
+  "model_id": "BASE-RULE-TRAVEL-V1",
+  "revision": "12.1",
+  "speed_threshold_mps": 35.0,
+  "synthetic_lab_only": true,
+  "threshold": 0.4
+}

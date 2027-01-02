@@ -1,0 +1,24 @@
+{
+  "artifact_file": "artifact.json",
+  "benchmark_protocol_id": "GFT-BENCH-P16-V1",
+  "candidate_model_id": "BASE-RULE-TRAVEL-V1",
+  "expected_artifact_sha256": "b2c75dc09dfdad05f655f63d73c03a5ef5672f55ce36b1f128a3959630fc60e5",
+  "expected_manifest_sha256": "8e5edf3cbdf9165c3068a01775b86f194069b50f41f3ab9a7e9af982e8c8435e",
+  "files": [
+    {
+      "filename": "frozen_lab_manifest.json",
+      "sha256": "a274a11a46eadb7f51418631da25626e2fc9e6e69769fa6323bb2bf0f5d331a0",
+      "size_bytes": 940
+    },
+    {
+      "filename": "artifact.json",
+      "sha256": "4d0695d2a4d915d9853c5c0bff3e00c2efa16e5dc134c5d6e413511a7d1e4158",
+      "size_bytes": 321
+    }
+  ],
+  "implementation_revision": "12.1",
+  "manifest_file": "frozen_lab_manifest.json",
+  "provenance_format": "geofintrust-inference-bundle-v1",
+  "provenance_sha256": "ce5f81b00c5749b30b8cc7a65c7eef8d91f1339367e9f956cb43ddf7e2a45fd7",
+  "synthetic_lab_only": true
+}

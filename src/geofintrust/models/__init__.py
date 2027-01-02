@@ -1,8 +1,9 @@
-"""Phase 13 observable-safe neural sequence contracts, windowing, and PyTorch CPU models.
+"""Phase 13 & 16 observable-safe neural sequence contracts, calibration, ablation, and CPU models.
 
-NOTE: Evaluation-only training and label-joining orchestration
-(``geofintrust.models.training``) is intentionally NOT re-exported from this package root
-so online/observable packages cannot accidentally import evaluation harness code.
+NOTE: Evaluation-only training and selection harnesses
+(``geofintrust.models.training`` and ``geofintrust.models.phase16_selection``) are intentionally
+NOT re-exported from this package root so online/observable packages cannot accidentally import
+evaluation harness code.
 """
 
 from geofintrust.models.contracts import (
@@ -27,6 +28,31 @@ from geofintrust.models.neural import (
     export_safe_model_artifact,
     load_safe_model_artifact,
 )
+from geofintrust.models.phase16_contracts import (
+    ABLATION_MODEL_IDS,
+    ABLATION_VARIANT_SPECS,
+    CALIBRATED_LOGREG_MODEL_ID,
+    CALIBRATED_TCN_MODEL_ID,
+    PHASE16_PROTOCOL_ID,
+    PHASE16_PROTOCOL_VERSION,
+    AblationLeakageAuditResult,
+    AblationVariantId,
+    AblationVariantSpec,
+    CalibrationAssessment,
+    CandidateDisposition,
+    CandidateSelectionDecision,
+    ExtendedSubgroupMetric,
+    FrozenLabCandidateManifest,
+    GateCheckResult,
+    IncidentDetectionSummary,
+    MatchedRecallComparison,
+    Phase16ScoreSemantics,
+    PlattCalibrator,
+    audit_ablation_feature_leakage,
+    build_frozen_lab_manifest,
+    build_platt_calibrator,
+    select_ablation_inputs,
+)
 from geofintrust.models.sequences import (
     BINARY_FEATURE_NAMES,
     CONTINUOUS_FEATURE_NAMES,
@@ -40,7 +66,11 @@ from geofintrust.models.sequences import (
 )
 
 __all__ = [
+    "ABLATION_MODEL_IDS",
+    "ABLATION_VARIANT_SPECS",
     "BINARY_FEATURE_NAMES",
+    "CALIBRATED_LOGREG_MODEL_ID",
+    "CALIBRATED_TCN_MODEL_ID",
     "CAUSAL_TCN_MODEL_ID",
     "CONTINUOUS_FEATURE_NAMES",
     "LSTM_AE_MODEL_ID",
@@ -48,13 +78,28 @@ __all__ = [
     "NUM_BINARY",
     "NUM_CONTINUOUS",
     "NUM_TIME",
+    "PHASE16_PROTOCOL_ID",
+    "PHASE16_PROTOCOL_VERSION",
     "SEQUENCE_SCHEMA_VERSION",
     "STEP_INPUT_DIM",
     "THREAT_LABEL_ORDER",
     "TIME_FEATURE_NAMES",
+    "AblationLeakageAuditResult",
+    "AblationVariantId",
+    "AblationVariantSpec",
+    "CalibrationAssessment",
+    "CandidateDisposition",
+    "CandidateSelectionDecision",
     "CausalTcnClassifier",
+    "ExtendedSubgroupMetric",
+    "FrozenLabCandidateManifest",
+    "GateCheckResult",
+    "IncidentDetectionSummary",
     "MaskedLstmAutoencoder",
+    "MatchedRecallComparison",
     "MultiSeedAggregateSummary",
+    "Phase16ScoreSemantics",
+    "PlattCalibrator",
     "SafeModelArtifact",
     "SafeTensorSpec",
     "SanityCheckResult",
@@ -63,8 +108,12 @@ __all__ = [
     "SequenceModelConfig",
     "SequenceTensorBatch",
     "SequenceWindowBuilder",
+    "audit_ablation_feature_leakage",
+    "build_frozen_lab_manifest",
+    "build_platt_calibrator",
     "count_parameters",
     "export_safe_model_artifact",
     "load_safe_model_artifact",
     "render_phase13_model_card_markdown",
+    "select_ablation_inputs",
 ]

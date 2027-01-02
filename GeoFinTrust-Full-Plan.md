@@ -57,13 +57,15 @@ Ship one working journey early. A customer in Münster uses a device whose netwo
 |---|---|---|
 | A · Foundation | 00–04 | One event and one policy travel through a reproducible local test |
 | B · First demonstration | 05–10 | Synthetic money movement, a live-updating local map and an evidence-backed investigation |
-| C · Research release | 11–17 | Reproducible evaluations of deep learning with spatial uncertainty |
-| D · Integrated lab | 18–22 | Real Keycloak login and controlled decisions against a simulated bank |
+| C · Research release | 11–13, 16–17 (14–15 DEFERRED) | Reproducible evaluations of baselines and sequence models with focused location-uncertainty ablation; deferred Transformer research resumes after 32 under separate authorization |
+| D · Integrated lab | 18–22 | Real Keycloak login and controlled decisions against a simulated bank (no Phase 14/15 Transformer prerequisite) |
 | E · Governance and local agents | 23–28 | Policy assessments and restricted agent workflows, including a no-MCP path |
 | F · Public candidate | 29–32 | Reproducible self-hosted distribution and operating evidence |
-| G · Institution-specific deployment | 33–35 | Separately approved shadow, advisory and optional limited enforcement |
-| R · Research extensions | 36–38 | Optional experiments with independent go/no-go decisions |
-| Final archive | 39 | Owner-authorized research synthesis and reproducibility review |
+| G · Institution-specific deployment | 33–35 (SKIPPED BY OWNER / OUT OF SCOPE) | Removed from active project scope; original numbers and historical references preserved for traceability |
+| R · Research extensions | 36–38 (SKIPPED BY OWNER / OUT OF SCOPE) | Removed from active project scope; original numbers and historical references preserved for traceability |
+| Final archive | 39 (LOCAL ONLY) | Owner-authorized local-only research synthesis and reproducibility archive; remains strictly outside Git and all publication or sync workflows |
+
+**Revised sequence and rationale ([ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)).** On 2027-01-01 UTC the owner authorized deferring Phases 14 and 15 until after Phase 32 so the repository can validate and select from the five implemented models (`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) alongside a focused location-uncertainty experiment in Phase 16, then complete local inference (Phase 17) and the full integrated lab, governance, security, resilience, packaging, and adoption milestones (Phases 18–32) without assuming deferred Transformer architectures already exist. Phases 33–38 are marked `SKIPPED BY OWNER / OUT OF SCOPE` and removed as prerequisites for final completion while retaining original numbering and controls still needed by Phases 18–32. Phase 39 remains the final synthesis with a `LOCAL ONLY` delivery policy and a fresh explicit owner-instruction gate.
 
 Each phase below defines a separate issue or work package. The lead is responsible for producing the specified evidence. A solo developer can hold the engineering roles. Independent institution approvals require actual designated reviewers. A failed gate leaves that capability unavailable. Work on unrelated milestones can continue. Keep original baseline results when later designs change.
 
@@ -174,39 +176,42 @@ Each phase below defines a separate issue or work package. The lead is responsib
 - **Exit evidence** Models exceed trivial sanity tests on known separable fixtures and reveal limitations on realistic data. Record three seed runs where feasible, peak memory, losses, false alerts and model cards. No success claim depends on outperforming a baseline.
 
 ### 14 · Self-supervised temporal anomaly model
-**Owner** ML • **Depends on** 13.
+**Status** DEFERRED (until after Phase 32; available as future research under separate owner authorization) • **Owner** ML • **Depends on** 13 (resumption after 32 requires separate authorization and a fresh untouched test population).
 
+- **Deferred resumption rule ([ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Original objectives and exit criteria below are preserved intact. When resumed after Phase 32, evaluate on a fresh, untouched synthetic test population with the original five Phase 12–13 candidates rerun as comparators, then repeat Phase 16 selection and any affected Phase 17–32 checks if the selected candidate changes. Relevant checks for cold starts, future-event perturbations, and an unseen incident family are carried forward in Phase 16 without claiming completion of this Transformer architecture.
 - Train a small causal Transformer to predict the next event type and selected attributes from past activity. Compute surprise at the current event without giving the model its prediction target. Compare with a reconstruction model inspired by TranAD on suitable aligned features.
 - Separate scoring during a transfer request from analysis after it settles. Report any adaptation of a published architecture and avoid claiming an exact reproduction.
 - **Exit evidence** Future perturbations leave the current prediction unchanged. Validation residuals establish provisional alert thresholds. Evaluate cold start and an unseen incident family.
 
 ### 15 · Multimodal geospatial Transformer
-**Owner** ML and GIS • **Depends on** 14.
+**Status** DEFERRED (until after Phase 32, following Phase 14 under separate owner authorization) • **Owner** ML and GIS • **Depends on** 14.
 
+- **Deferred resumption rule ([ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Original objectives and exit criteria below are preserved intact. When resumed after Phase 32, evaluate on a fresh, untouched synthetic test population with the original five Phase 12–13 candidates rerun as comparators, then repeat Phase 16 selection and any affected Phase 17–32 checks if the selected candidate changes. A focused location-uncertainty ablation on an existing trainable model runs in Phase 16 to test the core uncertainty hypothesis early; it satisfies only the reduced part of `T07` and does not complete this architecture.
 - Fuse temporal event embeddings with device, financial, network and geographical encoders. Represent missingness and uncertainty explicitly. Produce separate compromise and fraud heads plus an anomaly score. Distinguish unknown from normal.
 - For stacked predictions, use out-of-fold upstream training scores or an independently frozen earlier model. Train on declared inputs, with validation-based probability calibration where justified.
 - **Exit evidence** Ablate geography, uncertainty and device features independently. Compare false challenges among legitimate VPN users at matched recall and comparable coverage. Archive the full results even if the hypothesis fails.
 
 ### 16 · Validation, selection and release candidate
-**Owner** Independent model reviewer where available • **Depends on** 12–15.
+**Owner** Independent model reviewer where available • **Depends on** 12–13 plus the focused location-uncertainty experiment (Phases 14–15 DEFERRED until after Phase 32; repeat Phase 16 selection if deferred research resumes).
 
-- Test time, customer, geography, scenario and seed holdouts. Measure review workload, precision–recall, event and incident recall, time to detection, alert volume, calibration, conditional error rates and inference performance.
-- Reconcile every baseline and model ID with a documented disposition, including failures, unavailable evaluations and limitations.
-- Select the most dependable candidate under the stated constraints. Keep the deep learning experiments even if a simple baseline is more suitable for a particular operation. Freeze weights, feature code, calibrator, policy and reference-data versions.
-- **Exit evidence** A reproducible comparison includes uncertainty intervals, failure examples, support counts and a documented promote/retain/reject decision. Synthetic validation alone authorizes lab use only.
+- Evaluate the five registered Phase 12–13 candidates (`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) on fresh confirmatory synthetic holdouts alongside the focused location-uncertainty experiment (Variants A–D) and carried-forward checks for cold starts, future-event perturbations, and a genuinely unseen incident family.
+- Test time, customer, geography, scenario and independent-population holdouts, separating refits from frozen transfer scoring. Measure review workload, precision–recall, event and incident recall, time to detection, alert volume, calibration where supported, conditional error rates, coverage, and inference performance.
+- Reconcile every baseline, neural model, experimental ablation variant, and deferred model ID with a documented disposition, including failures, unavailable evaluations and limitations (`T25`).
+- Select the most dependable candidate under the stated constraints without forcing a winner. Keep the deep learning experiments even if a simple baseline is more suitable for a particular operation. Freeze verified artifact, feature code, preprocessing, threshold, applicable calibrator, policy and reference-data versions for Phase 17 only if a candidate qualifies.
+- **Exit evidence** A reproducible comparison includes uncertainty intervals, failure examples, support counts, calibration assessment, location-uncertainty findings, and a documented promote-for-lab/retain-for-research/reject decision. Synthetic validation alone authorizes lab use only.
 
 ### 17 · Local inference and replay parity
-**Owner** ML platform • **Depends on** 16.
+**Owner** ML platform • **Depends on** 16 (requires Phase 16 to select and freeze a suitable lab candidate; makes no assumption that deferred Phase 14 or 15 architectures exist).
 
-- Serve a verified weight artifact on CPU by default. Keep training separate from the demo. Check file provenance, schema compatibility and limits before inference. Record feature version, prediction time, uncertainty and reason codes.
-- Measure cold start, throughput, peak memory and p50/p95/p99 latency. Add explicit degraded and unavailable states.
+- Serve a verified weight or parameter artifact for the Phase 16 frozen lab candidate on CPU by default. Keep training separate from the demo. Check file provenance, schema compatibility and limits before inference. Record feature version, prediction time, uncertainty and reason codes.
+- Measure cold start, throughput, peak memory and p50/p95/p99 latency. Add explicit degraded and unavailable states. Repeat Phase 17 and downstream affected checks if future post-Phase-32 deferred research changes the selected candidate.
 - **Exit evidence** Offline and online predictions agree within declared tolerances for the same histories. Corrupt artifacts, missing dependencies and timeouts never silently yield a low-risk response.
 
 ---
 
 # Integration, governance and release roadmap
 
-Continue after the [foundation and research phases](docs/delivery/ROADMAP.md). Individual prerequisites allow the identity and governance teams to begin compatible work earlier. The release designation requires all its earlier gates.
+Continue after the [foundation and research phases](docs/delivery/ROADMAP.md). Individual prerequisites allow the identity and governance teams to begin compatible work earlier. The release designation requires all its active earlier gates. Under [ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), Phases 18–32 remain in active scope without assuming deferred Phase 14 or 15 Transformer architectures exist; Phases 33–38 are `SKIPPED BY OWNER / OUT OF SCOPE` and are not prerequisites for final completion; Phase 39 is `LOCAL ONLY` and requires a fresh explicit owner instruction.
 
 ## D · Connect real IAM to a simulated bank
 
@@ -323,24 +328,27 @@ Continue after the [foundation and research phases](docs/delivery/ROADMAP.md). I
 - Ask another developer to start the demo, connect their own fictional event source, open the repository in a harness, investigate a case without MCP, map a new internal policy and recover from a failed upgrade using only documentation.
 - Resolve failures, record supported clients and tested versions, and label untested integrations. Include acceptance evidence, known limitations and data/model cards.
 - **Exit evidence** The adopter completes the journey without unpublished knowledge. Release as a self-hosted evaluation candidate. Stop here for the public portfolio goal.
+- **Post-Phase-32 deferred research gate ([ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** After Phase 32 closes, deferred Phase 14 and then Phase 15 may resume under separate explicit owner authorization. Any resumed comparison must use a fresh, untouched test population with the original five Phase 12–13 candidates rerun as comparators and must repeat Phase 16 selection. If the selected model changes, repeat Phase 17 and the affected integration, security, performance, packaging, and adoption checks. Keep the original Phase 32 evidence tied to the version actually tested.
 
 ## G · Deploy with an institution that explicitly sponsors a pilot
 
+> **Scope notice ([ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Phases 33–35 are **SKIPPED BY OWNER / OUT OF SCOPE**. They are removed from active project scope and are not prerequisites for final completion or Phase 39. Original numbering and historical descriptions remain below for traceability. Controls still required by retained Phases 18–32 (such as non-enforcement defaults, advisory separation, independent IAM checks, and rollback drills) remain in force under those active phases.
+
 ### 33 · Isolated shadow deployment
-**Owner** Institutional engineering, privacy, security and model risk • **Depends on** 32 and formal approval to process the proposed data.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Owner** Institutional engineering, privacy, security and model risk • **Depends on** 32 and formal approval to process the proposed data (not active; not a prerequisite for Phase 39).
 
 - Map fields and scope to the actual legal entity, obtain required approvals, define retention and access, use internal secrets and certificates, and enable read-only copies of authorized events. Disable external LLMs. Keep real data outside all developer and public workspaces.
 - Compare to existing decisions, reconcile lost events and collect independently adjudicated outcomes after the relevant fraud label delay. Estimate segment performance and review workload. Document label selection bias.
-- **Exit evidence** The institution confirms data quality, privacy, reliability, coverage and model suitability against pre-agreed thresholds on mature outcomes. The shadow system cannot affect a customer action. Without a sponsor this phase remains pending.
+- **Exit evidence** The institution confirms data quality, privacy, reliability, coverage and model suitability against pre-agreed thresholds on mature outcomes. The shadow system cannot affect a customer action. Without a sponsor this phase remains skipped and out of scope.
 
 ### 34 · Analyst advisory service
-**Owner** Institutional fraud team • **Depends on** 33 and approval to display live cases.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Owner** Institutional fraud team • **Depends on** 33 and approval to display live cases (not active; not a prerequisite for Phase 39).
 
 - Limit use to a trained group. Add evidence links to existing case workflows, monitor unsupported explanations, alert fatigue, subgroup friction, appeal routes and analyst overrides. Require human disposition. Validate real response and incident procedures.
 - **Exit evidence** A reviewed pilot shows acceptable workload and net operational value. Document residual risks, kill-switch ownership and approval to continue, narrow or withdraw.
 
 ### 35 · Optional controlled enforcement
-**Owner** Institution's accountable service owner • **Depends on** 34 and a separate decision authorizing specific actions.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Owner** Institution's accountable service owner • **Depends on** 34 and a separate decision authorizing specific actions (not active; not a prerequisite for Phase 39).
 
 - Begin with an approved narrow action such as requesting additional verification for an eligible flow. Existing authentication, transaction binding and permission checks still apply. The institution retains final enforcement and exception handling.
 - Use explicit exposure limits, canary groups, delay and error budgets, independent customer safeguards, instant reversion to the pre-existing policy and periodic revalidation.
@@ -348,24 +356,27 @@ Continue after the [foundation and research phases](docs/delivery/ROADMAP.md). I
 
 ## R · Optional research tracks
 
+> **Scope notice ([ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Phases 36–38 are **SKIPPED BY OWNER / OUT OF SCOPE**. They are removed from active project scope and are not prerequisites for final completion or Phase 39. Original numbering and historical descriptions remain below for traceability.
+
 ### 36 · Temporal account graph
-**Depends on** 16. Construct time-indexed account–beneficiary–device relationships with only past edges. Compare a simple linkage score with a compact graph neural network. **Exit evidence** Incremental value on held-out groups and resource cost, with no identity leakage or guilt by association.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Depends on** 16 (not active; not a prerequisite for Phase 39). Construct time-indexed account–beneficiary–device relationships with only past edges. Compare a simple linkage score with a compact graph neural network. **Exit evidence** Incremental value on held-out groups and resource cost, with no identity leakage or guilt by association.
 
 ### 37 · Machine identity anomaly detection
-**Depends on** 27. Simulate authorized and out-of-scope tool sequences for service accounts. Model sequence, volume, permissions, environment and rate deviations separately from customer behaviour. **Exit evidence** Evaluate unseen agent roles, legitimate maintenance bursts, false alerts and the continuing effectiveness of deterministic IAM.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Depends on** 27 (not active; not a prerequisite for Phase 39). Simulate authorized and out-of-scope tool sequences for service accounts. Model sequence, volume, permissions, environment and rate deviations separately from customer behaviour. **Exit evidence** Evaluate unseen agent roles, legitimate maintenance bursts, false alerts and the continuing effectiveness of deterministic IAM.
 
 ### 38 · Research publication and portability
-**Depends on** 16, 28. Compare alternate temporal architectures, a new region or source connector and the effect of spatial observation error. Conduct a literature review before any novelty claim. **Exit evidence** Publishable protocol, code provenance, negative results, reproducible figures and limitations. Exclude private evidence and copyrighted references from distributions.
+**Status** SKIPPED BY OWNER / OUT OF SCOPE • **Depends on** 16, 28 (not active; not a prerequisite for Phase 39). Compare alternate temporal architectures, a new region or source connector and the effect of spatial observation error. Conduct a literature review before any novelty claim. **Exit evidence** Publishable protocol, code provenance, negative results, reproducible figures and limitations. Exclude private evidence and copyrighted references from distributions.
 
 ## Final synthesis
 
 ### 39 · Final research report and reproducibility archive
-**Owner** Research and independent review • **Authorization** Requires an explicit future instruction from the repository owner. Never start automatically. Phase 38 remains an independent optional study.
+**Delivery policy** LOCAL ONLY • **Owner** Research and independent review • **Depends on** 32 (and any separately authorized post-Phase-32 deferred research in Phases 14–15 and associated re-selection; Phases 33–38 are SKIPPED BY OWNER / OUT OF SCOPE and are not prerequisites) • **Authorization** Requires a fresh, explicit owner instruction at execution time. Never start automatically.
 
-- Reconcile the complete [model inventory](templates/MODEL_EVALUATION_REGISTER.md) against experiments and report tables. Require a disposition for every implemented model and baseline, including failed and underperforming variants. Block unexplained gaps.
-- Freeze a reviewed evidence inventory. Mark missing institutional work deferred or unavailable. Include failed studies, unresolved risks and reproducibility gaps.
-- Follow the [report protocol](docs/research/REPORT_PROTOCOL.md) for all 33 sections, verified sources, anonymous Markdown and PDF, figures, tables and bibliography.
-- **Exit evidence** An independent reviewer rebuilds the report and replays the declared synthetic results from the versioned archive. Record discrepancies, rights, metadata and privacy checks. Publication needs separate approval.
+- **Local-only confinement ([ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** The final report, drafts, figures, bibliography, generated files, and reproducibility archive must remain strictly outside Git and all publication or synchronization workflows. Never upload them to GitHub, attach them to a release, include them in `GeoFinTrust-Full-Plan.md`, or submit them to an external service. Keep only the planning instructions and privacy-safe status in tracked documentation.
+- Reconcile the complete [model inventory](templates/MODEL_EVALUATION_REGISTER.md) against experiments and report tables. Require a disposition for every implemented model, baseline, experimental ablation, and deferred architecture, including failed and underperforming variants. Block unexplained gaps.
+- Freeze a reviewed evidence inventory. Mark deferred Phases 14–15 (if not resumed) as `DEFERRED` and Phases 33–38 as `SKIPPED BY OWNER / OUT OF SCOPE`. Include verified scientific references, methods, results, uncertainty, limitations, negative findings, and reproducibility evidence.
+- Follow the [report protocol](docs/research/REPORT_PROTOCOL.md) for all 33 sections, verified sources, anonymous Markdown and PDF, figures, tables and bibliography stored strictly in git-ignored local output paths.
+- **Exit evidence** An independent reviewer rebuilds the local report and replays the declared synthetic results from the local versioned archive. Record discrepancies, rights, metadata and privacy checks. Keep all generated Phase 39 deliverables local-only and untracked.
 
 ## Sizing and scope control
 
@@ -703,12 +714,14 @@ For a new event at time t, build history strictly before the target, with an ava
 | Deterministic rules and tabular classifier | Fixed checks and supervised baseline | Detect shortcuts and test the value of temporal context |
 | Masked LSTM Autoencoder | Reconstruct sufficiently reliable benign histories with masked continuous and categorical losses | Investigate unknown deviations |
 | Causal TCN | Multi-label classification over time-aligned request windows | Compare causal convolutions with recurrent histories |
-| Causal event Transformer | Self-supervised next type, time gap and selected attributes | Score irregular event surprise |
-| Uncertainty-aware multimodal Transformer | Joint representations with distinct compromise and fraud heads | Primary research experiment |
-| TranAD-inspired variant | Reconstruct aligned multivariate windows with documented adaptation | Compare with event-based surprise on suitable observations |
-| Optional temporal graph | Past-only account, beneficiary and device associations | Detect linked patterns while controlling shared-resource false alarms |
+| Causal event Transformer | Self-supervised next type, time gap and selected attributes | `DEFERRED` (Phase 14, resumes after Phase 32 under separate owner authorization) |
+| Uncertainty-aware multimodal Transformer | Joint representations with distinct compromise and fraud heads | `DEFERRED` (Phase 15, resumes after Phase 14 under separate owner authorization); focused location-uncertainty ablation runs on an existing trainable model in Phase 16 |
+| TranAD-inspired variant | Reconstruct aligned multivariate windows with documented adaptation | `DEFERRED` (Phase 14, resumes after Phase 32 under separate owner authorization) |
+| Optional temporal graph | Past-only account, beneficiary and device associations | `SKIPPED BY OWNER / OUT OF SCOPE` (Phase 36 under ADR-24) |
 
-## Architecture of the main model
+## Architecture of the deferred multimodal geospatial Transformer (Phase 15)
+
+> **Scope status ([ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive)):** Phases 14 and 15 are **DEFERRED** until after Phase 32. Phase 16 executes confirmatory selection over the five implemented Phase 12–13 models plus a focused location-uncertainty experiment on an existing trainable model (`NEURAL-CAUSAL-TCN-V1`), without building the deferred Transformers. Phases 17–32 proceed without assuming these deferred architectures exist.
 
 ```text
 Identity + device + network → categorical embeddings ┐
@@ -750,15 +763,15 @@ For the proposed 90-day run, an illustrative chronological split uses days 1–5
 
 ## Ablations
 
-| Run | Change | What to compare |
-|---|---|---|
-| E0 | Fixed rule and tabular baselines | Reference workload and missed incidents |
-| E1 | LSTM Autoencoder and TCN | Unsupervised versus supervised signal |
-| E2 | Causal Transformer without spatial data | Temporal signal |
-| E3 | Add observed geography only | Marginal spatial value |
-| E4 | Add uncertainty and source masks | Main hypothesis against E3 |
-| E5 | Remove device or financial modality in turn | Dependence on a single modality |
-| E6 | Optional TranAD-inspired or temporal graph variant | Additional value versus cost |
+| Run | Change | Status (ADR-24) | What to compare |
+|---|---|---|---|
+| E0 | Fixed rule and tabular baselines | Active (Phases 12, 16) | Reference workload and missed incidents |
+| E1 | LSTM Autoencoder and TCN | Active (Phases 13, 16) | Unsupervised versus supervised signal |
+| E2 | Causal Transformer without spatial data | `DEFERRED` (Phase 14) | Temporal signal (resumes after Phase 32 under separate authorization) |
+| E3 | Add observed geography only | Reduced study in Phase 16 (`ABL-TCN-OBS-GEO-ONLY-V1`); full Transformer `DEFERRED` (Phase 15) | Marginal spatial value |
+| E4 | Add uncertainty and source masks | Reduced study in Phase 16 (`ABL-TCN-GEO-UNCERT-V1`); full Transformer `DEFERRED` (Phase 15) | Main hypothesis against E3 |
+| E5 | Remove device or financial modality in turn | Reduced study in Phase 16 (`ABL-TCN-NO-DEVICE-V1`, `ABL-TCN-NO-FINANCIAL-V1`); full Transformer `DEFERRED` (Phase 15) | Dependence on a single modality |
+| E6 | Optional TranAD-inspired or temporal graph variant | TranAD `DEFERRED` (Phase 14); temporal graph `SKIPPED BY OWNER / OUT OF SCOPE` (Phase 36) | Additional value versus cost |
 
 Keep evaluation examples identical across comparable variants. Match relevant operating points on validation only. Report macro and per-type results. In each holdout report sample and incident counts and separate out unsupported segments.
 
@@ -832,6 +845,51 @@ PYCODE
 The measured replay used the release builder and the two default runners in the same order as this helper. The helper packages the support checks and aggregate extraction for subsequent reviews. For the compact control, load the module through the same command, create its compact release and call the default Phase 13 benchmark. Include all predeclared runs and read the representative flag before evaluating any ranking. Keep weights, generator state and row-level data private.
 
 Use event-level precision and recall at the saved validation threshold. The frozen workload is 50 total alerts per 1,000 benign observations on validation. Log breaches after transfer with the original cutoff in place. The budget denominator excludes incident events. Score grouped average precision with 200 bootstrap samples by tenant and subject. Assess the supported chronological, subject and transfer results separately. The pooled family audit uses the unique union of test, reserved subjects and unseen-scenario events with development and purged cases excluded. Neither that audit nor earlier historical scripts select an architecture. Reserve operational review for the owner and independent reviewers.
+
+## Frozen Phase 16 confirmatory protocol (P16-CONF-V1)
+
+**Frozen before fitting · 2027-01-01 UTC.** Under [ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), Phase 16 evaluates the five registered Phase 12–13 models (`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) alongside a focused location-uncertainty ablation on fresh confirmatory synthetic populations, without building deferred Phase 14–15 Transformers. Prior R2c populations (`GFT-R2-A` offset 42 and `GFT-R2-B` offset 142) are treated as known historical evidence.
+
+### Research questions and fresh holdout populations
+
+1. **RQ1 (Confirmatory selection):** Across fresh chronological, customer-disjoint, unseen-region, unseen-scenario (`PAIR-08`), and frozen independent-population transfer holdouts under the validation budget (`<= 50` total alerts per 1,000 benign events), how do all five registered models perform, and does any candidate satisfy all predeclared lab-promotion gates?
+2. **RQ2 (Location-uncertainty ablation):** Using `NEURAL-CAUSAL-TCN-V1` (selected pre-fit as the sole existing trainable supervised sequence model encoding temporal, device, financial, geographic, confidence, precision, availability, missingness, and proxy signals), does explicit uncertainty representation (Variant C) reduce false challenges for legitimate VPN users, mobile-network users, and travellers at matched recall and comparable coverage relative to no geography (Variant A) and observed geography without confidence or source-quality signals (Variant B), and how dependent is it on device (Variant D1) and financial (Variant D2) modalities?
+3. **RQ3 (Calibration and carried-forward Phase 14 checks):** Are probability outputs calibrated (measured by Brier score and Expected Calibration Error `ECE` across 10 equal-width bins), does calibration-only post-hoc Platt scaling improve probability accuracy, and do models satisfy cold-start auditing, strict future-event perturbation invariance (`<= 1e-5`), and genuinely unseen incident family (`PAIR-08` `coordinated_accounts`) evaluation?
+
+Generate two fresh, untouched synthetic populations via unchanged generator `11.1` and approved geography `GEO-NRW-MS-DO@2026.12.30-r1`: **P16-C** (`GFT-P16-C`, tenant prefix `SIM-P16-C`, `seed_offset = 242`) and **P16-D** (`GFT-P16-D`, tenant prefix `SIM-P16-D`, `seed_offset = 342`). Neither `P16-C` nor `P16-D` is scored or inspected for model tuning prior to protocol freeze.
+
+#### Support amendment P16-CONF-V1a (pre-fit, zero models scored)
+
+The initial `P16-CONF-V1` draft (`20` shards × `32` customers × `24` days × `3` paired replicates, `10 / 4 / 3 / 7` days) stopped cleanly at the pre-fit support gate BEFORE any model fitting or scoring (`0` models fitted or scored): `C-customer calibration` (`0` episodes), `C-region validation` (`5`), `C-region calibration` (`0`), `C-region test` (`4`), `D-customer calibration` (`0`), and `D-customer test` (`6`) fell below the `>= 8` episode floor because `replicates_per_pair = 3` reserved 15 of 32 subjects per shard for `PAIR-08` (`unseen_scenario_holdout`), colliding with `PAIR-02`–`PAIR-06` subjects under 1-indexed replicate scheduling.
+
+Disclosed strictly as a support-only prospective amendment (zero models fitted or scored on the rejected design): **`P16-CONF-V1a`** retains the exact fresh namespaces and seed offsets (`GFT-P16-C` offset `242`, `GFT-P16-D` offset `342`), unchanged generator `11.1`, approved geography `GEO-NRW-MS-DO@2026.12.30-r1`, support minima (`>= 8` episodes, `>= 5` positive composite subjects, `>= 100` negatives across `train`, `validation`, `calibration`, `test`, `reserved`, and `C->D transfer`), 6-hour purges, 24-hour embargo, budget (`<= 50` total alerts/1k benign), search grids, neural seeds `(1301, 1302, 1303)`, ablation variants, and G1–G6 selection gates, while amending only the shard/horizon schedule to `48` isolated shards × `16` customers (`768` composite subjects per population), `20` local days, `1` paired replicate per shard, chronological split fractions `0.60 / 0.15 / 0.10` (`12 / 3 / 2 / 3` days for train / validation / calibration / test), and a `100,000`-event ceiling. This separates the four non-colliding pairs cleanly across `train` (`PAIR-01`), `validation` (`PAIR-05`), `calibration` (`PAIR-06`), and `test` (`PAIR-07`), providing mature positive support in every development and evaluation partition (including `calibration`). Because `PAIR-06` benign lookalikes (`36h` adjudication) fall in the calibration embargo boundary, strict `valid_travel_without_fraud` (`PAIR-06` benign) is expected to be empty on `non_train_eval` and must be reported as unsupported while `observed_legitimate_travel` (benign travel cohort + ADR-13 physical movement), `mobile_network_users`, and `established_vpn_users` carry full support. Family concentration across chronological partitions remains an explicit study limitation.
+
+### Pre-fit support gates, blinding and uncertainty method
+
+Run `verify_evaluation_binding()`, `leakage_audit.all_checks_passed`, `ledger_reconciliation.reconciled`, `T06` future-invariance, and offline/online parity before any feature or label join. Require at least `8` distinct positive episodes, `5` positive composite subjects, and `100` negatives in each of `validation`, `calibration`, `test`, `reserved` (`customer_disjoint_holdout` / `unseen_region_holdout`), and `C->D transfer` across `C-customer`, `C-region`, and `D-customer`. Record any failed support gate and any prospective amendment before fitting. Tune hyperparameters, thresholds (budget `<= 50` total alerts per 1,000 benign validation events), matched-recall operating points, and neural representative seeds strictly on `validation`. Fit post-hoc Platt calibrators strictly on `calibration` only. Score all final holdouts and `C->D transfer` once with frozen parameters, scalers, thresholds, and calibrators. Compute 95% confidence intervals using 200-replicate `composite_subject` cluster bootstrap; suppress intervals and rate claims when subgroup support is empty.
+
+### Location-uncertainty ablation variants
+
+Run all five variants on identical `P16-C` customer-fold and `C->D` transfer examples across 3 seeds `(1301, 1302, 1303)` (`L = 32`, 14 epochs, batch size 32, CPU-only) and register each ID under `T25`:
+
+- **Variant A (`ABL-TCN-NO-GEO-V1`, 43 dims):** Removes all geographic values and masks (`physical_confidence`, `physical_precision_meters_log1p`, `observed_region_transition_count_24h`, `implied_min_physical_speed_mps_log1p`, `physical_position_present`, `network_endpoint_present`, `proxy_confirmed_or_possible`, `network_endpoint_seen_before`).
+- **Variant B (`ABL-TCN-OBS-GEO-ONLY-V1`, 46 dims):** Adds only the 3 observed geographic values (`observed_region_transition_count_24h`, `implied_min_physical_speed_mps_log1p`, `network_endpoint_seen_before`) with no confidence, precision, availability, proxy/source-quality indicators, or geo missingness masks. Preserves the mandatory ADR-13/T04 invariant (network endpoints never produce physical speed).
+- **Variant C (`ABL-TCN-GEO-UNCERT-V1`, 59 dims):** Full `seq-1.0` representation adding confidence, precision radius, physical/network availability, proxy indicator, and explicit missingness/inapplicability masks.
+- **Variant D1 (`ABL-TCN-NO-DEVICE-V1`, 51 dims):** Removes device features and masks from Variant C (`prior_distinct_devices_count`, `observed_device_present`, `device_seen_before`, `device_changed_from_prev_event`).
+- **Variant D2 (`ABL-TCN-NO-FINANCIAL-V1`, 45 dims):** Removes financial features and masks from Variant C (`amount_minor_log1p`, `amount_deviation_zscore`, `amount_ratio_to_prior_mean_log1p`, `prior_distinct_intents_10m`, `is_transfer_event`, `new_beneficiary_flag`, `beneficiary_familiar`).
+
+### Predeclared lab-candidate selection gates (G1–G6)
+
+Every registered candidate receives an explicit **`promote-for-lab`**, **`retain-for-research`**, or **`reject`** disposition. Qualification for **`promote-for-lab`** (freezing an artifact for Phase 17) requires passing all six gates without test retuning:
+
+- **G1 (Integrity & causality):** Release integrity, `T06`, offline/online parity, and (for neural models) causal future-perturbation max diff `<= 1e-5` and safe non-pickle artifact roundtrip/tamper checks pass. Only runs with enforced, passing support gates and the frozen P16-CONF-V1a population, benchmark and sequence settings may produce a lab manifest. Exploratory runs report a blocked selection.
+- **G2 (Workload stability):** Total alerts per 1,000 benign events `<= 50.0` on validation AND on all four confirmatory slices (`C-customer test`, `C-region test`, `D-customer test`, `C->D frozen transfer`), verified across both validation-selected representatives and all neural initializations (`seed_breaches`).
+- **G3 (Detection floor):** On each fold's validation-selected representative, event recall `>= 0.25`, episode recall `>= 0.50`, and stepwise AP `>= 0.40` across all four confirmatory slices (`C-customer test`, `C-region test`, `D-customer test`, `C->D transfer`), plus episode recall `>= 0.25` on `C-customer` `unseen_scenario_holdout` (`PAIR-08`).
+- **G4 (Subgroup safety & coverage):** On the `C-customer` validation-selected representative, coverage `= 1.0` and false-challenge rate `<= 0.05` on supported `established_vpn_users`, `mobile_network_users`, and `observed_legitimate_travel` slices on `C-customer` and `C->D transfer`.
+- **G5 (Calibration & score honesty):** Score semantics accurately labelled (`rule_severity`, `unsupervised_anomaly`, `uncalibrated_probability`, or `calibrated_probability`); if promoted as a probability model, dedicated `calibration`-fitted Platt scaling on the `C-customer` representative must yield `ECE <= 0.05` on `C-customer test` and `C->D transfer` without degrading Brier score. The test and transfer assessments must share one verified calibrator and threshold. A rounded calibrated score that changes alert decisions on validation, test, pooled evaluation or transfer invalidates the operating point for promotion.
+- **G6 (CPU resource bound):** Maximum median model-only single-event inference latency across fold representatives `<= 5,000 us` on CPU-only execution with bounded memory.
+
+Non-qualifying candidates are assigned **`reject`** under the implemented Phase 16 rule when `mean confirmatory AP < 0.25` and `G3` fails, and **`retain-for-research`** otherwise (while remaining archived in `T25` and rerun as comparators under `ADR-24`). Independent technical review (`M-02`, `M-04`, `M-05`) recommended that before post-Phase-32 deferred research resumes, an explicit owner-approved ADR should (i) tighten the `reject` criterion for triple-gate failures (e.g., `NEURAL-LSTM-AE-V1`), (ii) align worst-seed vs representative-seed rules across `G2`–`G6`, (iii) separate false-positive workload (`FP / 1k benign`) from total alert capacity (`(TP+FP) / 1k benign`), and (iv) add `new_beneficiary_transfers` FCR to `G4`. If no candidate satisfies G1–G6, keep the Phase 16 promotion gate **BLOCKED** and identify the exact correction or evidence required; never force a winner.
 
 ---
 
@@ -1114,7 +1172,7 @@ These tests are required design targets for the specified milestones. The planni
 | T04 | 08 | Known VPN with no independent physical signal | No physical speed or observed travel claim |
 | T05 | 10 | Replay the case through two cutoffs | Two reproducible states, one timeline and explicit source times |
 | T06 | 12 | Add a future event and re-score the past | Same earlier features and model inputs |
-| T07 | 15 | Vary missingness, device and location confidence | Measured subgroup errors and coverage for every ablation |
+| T07 | 16 (reduced), 15 (deferred full) | Vary missingness, device, financial and location confidence | Measured subgroup errors and coverage for every ablation; Phase 16 satisfies the reduced location-uncertainty, device/financial removal, cold-start, future-perturbation, and unseen-family checks on an existing trainable model while full multimodal Transformer evaluation remains DEFERRED to Phase 15 |
 | T08 | 17 | Corrupt weights or feature schema | Refusal or unavailable result without implicit trust |
 | T09 | 18 | Invalid issuer, wrong audience, expired token, other tenant | Rejection without revealing resource existence |
 | T10 | 19 | Changed amount or payee after approval | Prior approval inapplicable, no posting |
@@ -1130,9 +1188,9 @@ These tests are required design targets for the specified milestones. The planni
 | T20 | 29 | Network-isolated local inference, maps and telemetry | No unauthorized egress even during startup or errors |
 | T21 | 30 | Restore and rollback under load | Measured recovery, source reconciliation and no double debit |
 | T22 | 32 | Fresh adopter without private books or model subscription | Verified synthetic demonstration from distribution |
-| T23 | 33–35 | Maturing labels, advisory feedback and enforcement withdrawal | Institution-specific sign-offs, limits and tested reversion |
-| T24 | 39 | Independent archive replay and privacy review | Matched evidence, verified citations, anonymous outputs and reconciled model dispositions |
-| T25 | 12–16, 39 | Compare code, model register, runs and report | Unique IDs for all models and baselines, documented failures and deferrals, frozen statistical baseline, comparable budgets and uncertainty evidence |
+| T23 | 33–35 (SKIPPED BY OWNER / OUT OF SCOPE) | Maturing labels, advisory feedback and enforcement withdrawal | Removed from active project scope under ADR-24 (not a prerequisite for Phase 32 or Phase 39); non-enforcement, independent IAM, and rollback controls required by retained Phases 18–32 remain active under T09–T22 |
+| T24 | 39 (LOCAL ONLY) | Independent local archive replay and privacy review | Matched evidence, verified citations, anonymous local-only outputs kept strictly outside Git and all publication/sync workflows, and reconciled model dispositions (no Phases 33–38 prerequisite) |
+| T25 | 12–13, 16, 39 (14–15 DEFERRED) | Compare code, model register, runs and report | Unique IDs for all models, baselines, and ablation variants, documented failures and explicit deferrals/skips, frozen statistical baseline, comparable budgets and uncertainty evidence |
 | T26 | 18–20, 27, 29 | Recovery impersonation, session revocation, refresh replay and credential rotation | Old credentials rejected, protected actions restricted and human restoration checks auditable |
 
 For each test record the fixture version, command, expected result, measured result, software versions, execution mode, reviewer role, date, limitations and evidence reference. Repeat affected tests after package, model, contract and policy changes.
@@ -1323,6 +1381,29 @@ Under ADR-22, in one tenant a source and event key identify one observable recor
 
 On 2027-01-01 UTC the project owner approved ADR-19 through ADR-23 together with the generator, benchmark and neural corrections above and both replay clarifications. These decisions govern controlled synthetic research. The owner accepted the architecture and protocol, including the requirement to preserve missed detections and unfavorable comparisons. Model promotion, operational use, publication and later phases each require separate authority. See the [independent review evidence](docs/delivery/PHASE_13_REPORT.md#synthetic-research-closure).
 
+## ADR-24 · Revised roadmap scope, deferred Transformer research, skipped phases and local-only Phase 39 archive
+
+**Accepted by owner, 2027-01-01 UTC.** This decision records the owner-authorized roadmap revision governing Phases 14–39 while preserving accepted `ADR-11` through `ADR-23` (including all accepted generator, benchmark, neural, dashboard, and feature replay corrections) intact.
+
+- **Defer Phases 14 and 15 until after Phase 32 (`DEFERRED`):** Keep the self-supervised causal Transformer / TranAD-inspired study (Phase 14) and the multimodal geospatial Transformer (Phase 15) available as future research with their original objectives and exit criteria preserved verbatim. Do not implement them prior to Phase 32.
+- **Revised Phase 16 and Phase 17 dependencies:** Phase 16 now depends on completed Phases 12 and 13 plus a focused location-uncertainty experiment conducted on an existing trainable model (testing Variants A–D plus carried-forward Phase 14 checks for cold starts, future-event perturbations, and an unseen incident family). Phase 16 reconciles the five registered models (`BASE-RULE-TRAVEL-V1`, `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) and all new ablation variants under `T25` without forcing a winner. Phase 17 remains dependent on Phase 16 selecting and freezing a suitable lab candidate.
+- **Retained Phases 18–32 without Phase 14/15 assumptions:** Phases 18–32 remain in active scope and make no assumption that deferred Phase 14 or 15 architectures already exist. All applicable security, privacy, reproducibility, and acceptance requirements (`T08`–`T22`, `T26`) remain in force.
+- **Post-Phase-32 deferred research resumption policy:** After Phase 32 completes, Phase 14 and then Phase 15 may resume only under separate explicit owner authorization. Any resumed comparison must use a fresh, untouched synthetic test population with the original five candidates rerun as comparators and must repeat Phase 16 selection. If the selected model changes, repeat Phase 17 and all affected integration, security, performance, packaging, and adoption checks. Keep the original Phase 32 evidence tied strictly to the version actually tested.
+- **Skip Phases 33–38 (`SKIPPED BY OWNER / OUT OF SCOPE`):** Remove institutional deployment (Phases 33–35) and optional research extensions (Phases 36–38) from active project scope and remove them as prerequisites for final completion. Preserve their original numbers and historical references for traceability; do not execute them, renumber later phases, or delete historical evidence. Controls still required by retained Phases 18–32 (non-enforcement defaults, independent IAM, rollback drills, and synthetic-only isolation) remain active under those retained phases.
+- **Phase 39 (`LOCAL ONLY`):** Retain Phase 39 as the final research report and reproducibility archive (33 sections, verified scientific references, methods, results, uncertainty, limitations, negative findings, and reproducibility evidence) with a fresh explicit owner-instruction gate at execution time. Phase 39 may proceed after Phase 32 and any separately authorized deferred research without requiring Phases 33–38. Change Phase 39's delivery policy strictly to `LOCAL ONLY`: the report, drafts, figures, bibliography, generated files, and archive must remain outside Git and all publication or synchronization workflows (never uploaded to GitHub, attached to a release, included in `GeoFinTrust-Full-Plan.md`, or submitted to an external service); keep only planning instructions and privacy-safe status in tracked documentation.
+- **Checker lifecycle enforcement:** Preserve complete `00–39` numbering in [tools/check_kit.py](tools/check_kit.py) and verify explicit lifecycle distinctions across completed, planned, deferred, skipped, and local-only phases.
+
+## ADR-25 · Phase 17 CPU-first local inference worker, provenance-checked frozen lab bundle and fail-closed replay parity (T08)
+
+**Proposed for owner review (synthetic lab only), 2027-01-02 UTC, Phase 17.** Records the architectural and security boundaries of the Phase 17 local inference package (`src/geofintrust/inference/`, `data/reference/phase17_lab_candidate/`, Acceptance Test `T08`) serving the frozen Phase 16 candidate (`BASE-RULE-TRAVEL-V1`, `manifest_sha256 = 8e5edf3cbdf9165c3068a01775b86f194069b50f41f3ab9a7e9af982e8c8435e`) without modifying migrations `0001`–`0006`, altering accepted `ADR-11`–`ADR-24` safeguards, or installing unapproved dependencies.
+
+- **Zero PyTorch/NumPy/pickle/SQLAlchemy runtime isolation:** `src/geofintrust/inference/` runs strictly on Python `3.12` standard library and the approved Phase 01B Foundation lockset (`pydantic`, `fastapi`, `uvicorn`), completely isolated at import time from training code, evaluation truth, `pickle`, `sqlalchemy`, `torch`, and `numpy` (enforced by static AST and subprocess import guards). Any future post-Phase-32 neural manifest fails closed with `MISSING_DEPENDENCY` unless separately promoted and paired with an approved CPU research runtime.
+- **Provenance-pinned pure-JSON reference bundle:** `data/reference/phase17_lab_candidate/` stores `frozen_lab_manifest.json`, `artifact.json`, and `bundle_provenance.json` with verified byte sizes and SHA-256 digests matching the Phase 16 freeze. `load_verified_inference_bundle()` uses ancestor symlink checks, atomic `os.open(..., O_NOFOLLOW)`, `os.fstat()`, and bounded `os.read()` loops to reject symlinks, unexpected bundle directory files, oversized files, duplicate JSON keys, non-finite JSON constants (`NaN`/`Infinity`), tampered manifests/artifacts, malformed rule parameters or unsupported calibrators, non-synthetic bundles, and schema/policy/geography version mismatches prior to serving.
+- **Release verification.** The loader checks the approved Phase 16 manifest and the exact Phase 17 inventory against constants shipped with the reviewed code. A new approved freeze requires updating both pins and repeating parity. Bundle export creates files exclusively in an empty directory and writes the inventory last.
+- **Scope and availability.** After reader authentication, the score endpoint limits the request body to 64 KiB and rejects duplicate JSON keys. A request digest verifies content consistency. The caller remains responsible for supplying observable synthetic features from the authorized extractor. Requests with evidence past the decision cutoff or contradictory physical speed inputs receive an unavailable result. The deadline covers extraction through receipt construction. A score and explanation mismatch makes the worker unavailable until a verified restart. Parity checks use isolated streaming history.
+- **Explicit `available`, `degraded`, and fail-closed `unavailable` receipts (`T08`):** `InferencePredictionReceipt` (`inf-1.0`) records `features_version`, `decision_at`, `predicted_at`, observable `uncertainty`, controlled `reason_codes`, and `deterministic_prediction_sha256`, converting cleanly into v1 `DecisionRecord`. Every scored `PointInTimeFeatureVector` is verified for finite floats and canonical `feature_sha256` integrity (`CORRUPT_FEATURE_VECTOR` on tamper). Corrupt artifacts, schema/policy mismatches, missing optional dependencies, end-to-end extraction/scoring timeouts, limit breaches, cross-tenant records, and conflicting replays always fail closed (`score_status = "unavailable"`, `score_value = None`, `triggered = None`, `uncertainty = None`, `recommended_action = "unavailable_fail_closed"`, HTTP `503` or non-echoing `422`, never silently returning `0.0` or low-risk). Explicit `degraded` states return `score_value = None` and `recommended_action = "review_advisory"` with validated `DEGRADED_*` reason codes.
+- **Verified bit-for-bit offline/online replay parity and bounded CPU performance:** `LocalInferenceService` shares the exact Phase 12 `PointInTimeFeatureExtractor` / `OnlineFeatureReplayState` kernel and `DeterministicTravelRuleBaseline` scoring logic, achieving `0.0` max absolute score difference across `compact_ci` (`1,295` events) and `dev_baseline` (`12,338` events) with per-event `feature_sha256` integrity verification, `~1.2–1.4 ms` cold start, `~1,865–1,908 events/s` throughput, `p50/p95/p99 = 533/573/593 µs`, and `< 0.5 MiB` traced worker memory. See [the Phase 17 completion record](docs/delivery/PHASE_17_REPORT.md).
+
 ## Open review decisions
 
 | Gate | Decision and accountable role | Required evidence |
@@ -1330,8 +1411,8 @@ On 2027-01-01 UTC the project owner approved ADR-19 through ADR-23 together with
 | 29–31 | Product and security review third-party rights and private disclosure readiness | Rights inventory and verified reporting route before publication |
 | 01 | Platform selects the smallest supported toolchain and trust sources | Owner-approved proposals, integrity pins, rebuild and offline fallback |
 | 02 | Security and data define trust boundaries, identifier scope, expiry and retention | Threat model, versioned contracts and cross-tenant denial tests |
-| 12–16 | Research chooses workload budget, operating points and model promotion criteria | Frozen protocol, statistical support, subgroup errors and resource measurements |
-| 33–35 | Institutional owners decide local applicability and enforcement limits | Independent authorization, monitored rollback and approval records |
+| 12–13, 16 (14–15 deferred) | Research chooses workload budget, operating points and model promotion criteria | Frozen protocol, statistical support, subgroup errors, calibration and resource measurements |
+| 33–35 (SKIPPED BY OWNER / OUT OF SCOPE) | Historical institutional gate removed from active scope under ADR-24 | Retained for traceability only; not a prerequisite for Phase 32 or Phase 39 |
 
 ---
 
@@ -1454,7 +1535,7 @@ Product and security own the scope. The first intended user is an analyst invest
 - Preserve UTC occurrence and availability, integer minor amounts, currency, idempotency, lineage and point-in-time replay. Keep ground truth out of features and production. Fail closed on missing authorization. Missing observations or scores must remain explicit.
 - Self-host with provider-independent adapters. Require a reproducible offline synthetic path without private data, books, paid services or an LLM. Test restore and independent adoption (T21–T22).
 - Use [bounded execution profiles](docs/delivery/DEPENDENCIES.md) and [anonymous experiment records](docs/research/REPORT_PROTOCOL.md). Measure workload limits before setting service targets. Apply [classification and disclosure rules](SECURITY.md) across the lifecycle.
-- The [acceptance matrix](docs/delivery/ACCEPTANCE.md) defines future tests. No real money, operational evidence, binding legal interpretations or automatic agent enforcement belong in development. Institutional evaluation needs separate authorization, local controls and independent acceptance (T23).
+- The [acceptance matrix](docs/delivery/ACCEPTANCE.md) defines future tests. No real money, operational evidence, binding legal interpretations or automatic agent enforcement belong in development. Under [ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), institutional pilot phases (33–35, `T23`) and optional research extensions (36–38) are `SKIPPED BY OWNER / OUT OF SCOPE` and are not prerequisites for Phase 32 or Phase 39, while non-enforcement, independent IAM, and rollback controls remain active for Phases 18–32.
 
 ---
 
@@ -1462,7 +1543,7 @@ Product and security own the scope. The first intended user is an analyst invest
 
 Open a record before each run. Freeze the question, metrics, review budget and split strategy before testing. Compare uncertainty-aware features with geography omitted and with naive location features at matched recall. Test whether gains persist for roaming, shared networks, proxies and legitimate travel. Follow the [evaluation protocol](docs/research/EVALUATION.md) and [model designs](docs/research/DEEP_LEARNING.md).
 
-Retain deterministic rules, statistical anomaly detection, classical machine learning, LSTM Autoencoder, causal temporal convolutional networks, self-supervised temporal prediction, event and multimodal geospatial Transformers, TranAD-inspired variants and optional temporal graph neural networks. Justify extensions and document departures from published methods.
+Retain deterministic rules, statistical anomaly detection, classical machine learning, LSTM Autoencoder and causal temporal convolutional networks in the active Phase 12–16 comparison. Under [ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), self-supervised temporal prediction, event and multimodal geospatial Transformers, and TranAD-inspired variants are `DEFERRED` (Phases 14–15) until after Phase 32 under separate owner authorization, and optional temporal graph neural networks (Phase 36) are `SKIPPED BY OWNER / OUT OF SCOPE`. Justify extensions and document departures from published methods.
 
 ## Reusable registers
 
@@ -1497,9 +1578,11 @@ For every implemented dashboard and important state, capture actual synthetic ru
 
 Capture the application area alone. Exclude desktop panels, browser profiles, notifications, accounts, usernames, terminals, local paths, device information and confidential data. Strip metadata and inspect pixels, filenames, layers and embedded metadata independently before inclusion. Reject and recapture any unsafe image.
 
-## Phase 39 publication specification
+## Phase 39 local-only archive specification
 
-Execution requires a new explicit repository owner instruction. Phase 38 is optional and independent. This protocol records requirements only.
+Execution requires a fresh, explicit repository owner instruction at execution time. Under [ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), Phase 39 may proceed after Phase 32 and any separately authorized post-Phase-32 deferred research (Phases 14–15 and associated re-selection), without requiring Phases 33–38 (`SKIPPED BY OWNER / OUT OF SCOPE`). This protocol records requirements only and does not authorize generating the final report early.
+
+**Delivery policy: LOCAL ONLY.** The Phase 39 report, drafts, figures, bibliography, generated files, and reproducibility archive must remain strictly outside Git and all publication or synchronization workflows. Never upload them to GitHub, attach them to a release, include them in `GeoFinTrust-Full-Plan.md`, or submit them to an external service. Keep only the planning instructions and privacy-safe status in tracked documentation. Store local-only deliverables exclusively in git-ignored local output paths (such as `reports/generated/` or `research/evidence/`).
 
 Use genuine primary papers and authoritative technical documentation. Classify peer-reviewed research, preprints, technical standards, official software documentation and regulatory publications separately. Check the original publisher record, identifiers, version, corrections and cited claim before inclusion. Mark missing metadata with reasons. The [source register](docs/guides/SOURCES.md) is a starting list. Never invent references, outcomes, screenshots, deployments or compliance findings.
 
@@ -1541,9 +1624,9 @@ Use genuine primary papers and authoritative technical documentation. Classify p
 
 ### Archive acceptance
 
-Produce anonymous Markdown and PDF from one reviewed source with figures, tables, bibliography and linked evidence. Keep generated PDF output outside Git. Include a versioned manifest, rights inventory, integrity checks, code revision, software locks, synthetic regeneration recipes, configurations, commands, expected outputs, observed differences, negative results and replay limitations. Exclude private and institutional evidence. Mark inaccessible institutional phases deferred or unavailable.
+Produce anonymous local-only Markdown and PDF from one reviewed source with figures, tables, bibliography and linked evidence, keeping all generated files, drafts, figures, bibliography, and archive bundles strictly outside Git, GitHub, releases, `GeoFinTrust-Full-Plan.md`, and external services. Include a versioned manifest, rights inventory, integrity checks, code revision, software locks, synthetic regeneration recipes, configurations, commands, expected outputs, observed differences, negative results, uncertainty, limitations, and replay limitations. Exclude private and institutional evidence. Mark unresumed Phases 14–15 as `DEFERRED` and Phases 33–38 as `SKIPPED BY OWNER / OUT OF SCOPE`.
 
-Have an independent reviewer regenerate the artifacts in isolation, compare results against declared tolerances, verify citations and inspect the archive and document metadata for identifying details. Record failures and withhold unsupported claims. Archive acceptance does not authorize distribution.
+Have an independent reviewer regenerate the artifacts locally in isolation, compare results against declared tolerances, verify citations and inspect the archive and document metadata for identifying details. Record failures and withhold unsupported claims. Local archive acceptance does not authorize publication, upload, or external distribution.
 
 ## Model accounting from implementation through Phase 39
 
@@ -1584,7 +1667,7 @@ These are reserved relative patterns for development outputs. Keep real secrets 
 | Checkpoints and weights | `checkpoints/` and `weights/` |
 | Local AI model files | `models/local/` |
 | Local credential overrides | `.local-credentials/` reserved for exclusion, never a secret distribution mechanism |
-| Generated reports and temporary exports | `reports/generated/` and `exports/tmp/` |
+| Generated reports, Phase 39 local-only archive and temporary exports | `reports/generated/` and `exports/tmp/` (keep strictly outside Git, GitHub, releases, full-plan mirror, and external services) |
 
 Keep reviewed synthetic fixtures under `examples/` or `tests/fixtures/`. Direct Python modules in the two IAM source packages are eligible for tracking. Keep private credentials out of source packages. Docker validation checks only the closed policy file until a separately reviewed build exists.
 
@@ -1592,7 +1675,7 @@ Keep reviewed synthetic fixtures under `examples/` or `tests/fixtures/`. Direct 
 
 The kit checker compares direct Markdown children of the root, `docs/`, registered documentation subdirectories, `examples/` and `templates/` with its manifest. Register new approved locations explicitly. It does not traverse subtrees or read unregistered files. Keep generated and private material outside reviewed locations. Symlinks are excluded from discovery and forbidden for required inputs.
 
-Use unindented ATX headings, one roadmap chapter per module, the existing second-level section labels and exactly `### NN · Title` for phases. Reserve numeric phase headings for the roadmap. Backtick and tilde fences of at least three characters exclude examples. Use inline relative Markdown links with simple fragments. The checker is a structural subset of Markdown. It does not interpret HTML, nested container syntax, reference links, escaped delimiters or renderer-specific anchor collisions. Review rendered documents separately.
+Use unindented ATX headings, one roadmap chapter per module, the existing second-level section labels and exactly `### NN · Title` for phases. Reserve numeric phase headings for the roadmap. Preserve complete `00–39` numbering even when phases are `DEFERRED` (14–15) or `SKIPPED BY OWNER / OUT OF SCOPE` (33–38) under [ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive); the kit checker verifies both complete numbering and explicit lifecycle status tags across the roadmaps and [project status](PROJECT_STATUS.md). Backtick and tilde fences of at least three characters exclude examples. Use inline relative Markdown links with simple fragments. The checker is a structural subset of Markdown. It does not interpret HTML, nested container syntax, reference links, escaped delimiters or renderer-specific anchor collisions. Review rendered documents separately.
 
 Keep the consolidated plan's mirrored sections separated by a horizontal rule with blank lines. Adjust links to the repository root. Phase reports remain separate historical records. The privacy checker uses ordered synthetic Git path probes and reports failures by one-based position across exclusions followed by eligible paths. It does not inspect file contents or prove confidentiality.
 
@@ -1660,6 +1743,35 @@ The following groups from [the candidate inventory](docs/delivery/DEPENDENCIES.m
 - **Identity lab (`runtime.lock.txt` / `images.lock.json`):** `Keycloak` image, reviewed OIDC client, `PyJWT` + `cryptography`, `HTTPX` — deferred to Phase 18.
 - **Browser UI (`browser.lock.json`):** `TypeScript`, `React`, `Vite`, `MapLibre GL JS`, `Playwright` (strictly `npm ci --ignore-scripts`) — deferred to Phase 10.
 - **Local AI and optional MCP:** Local runtime endpoint and optional official MCP SDK — deferred to Phases 26–27.
+
+---
+
+# CPU-only research dependency proposal (Phase 13 neural sequence track)
+
+**Status: APPROVED BY OWNER AND LOCKED (2026-12-30 UTC, Phase 13; next review due 2027-03-30 UTC).** Exact wheel SHA-256 locks are recorded in `supply_chain/locks/research-cpu.lock.txt` and governed by [supply_chain/policy.json](supply_chain/policy.json). Core offline tools, Foundation storage/API/dashboard services, and Phase 12 baselines remain completely independent of this track. Optional accelerator wheels (`research-accel.lock.txt`) remain empty and isolated.
+
+## Scope and trust boundary
+
+- **Purpose:** Enable bounded, deterministic CPU-only training and evaluation for Phase 13 (`LSTM Autoencoder` and `Causal TCN`), Phase 14 (`Causal Event Transformer`), and Phase 15 (`Multimodal Geospatial Transformer`) under [the deep learning design](docs/research/DEEP_LEARNING.md) and [the dependency security policy](docs/delivery/DEPENDENCIES.md).
+- **Trusted origins:** Official PyTorch CPU wheel index (`https://download.pytorch.org/whl/cpu`) for `torch==2.16.0+cpu` (zero CUDA/NVIDIA libraries) and PyPI (`https://pypi.org/simple/`) for `numpy==2.6.0` and transitive pure-Python/manylinux wheels.
+- **Install discipline:** Strictly hash-checked, wheel-only, no-deps installation (`pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple/ --require-hashes --only-binary=:all: --no-deps -r supply_chain/locks/research-cpu.lock.txt`).
+- **Serialization security:** Model checkpoints MUST store weights strictly as JSON-serialized numeric arrays / verified tensor manifests with SHA-256 digests (`weights_only` / non-pickle formats); `pickle` or untrusted serialized executable checkpoints are forbidden.
+
+## Approved CPU-only research packages
+
+Target lockfile: `supply_chain/locks/research-cpu.lock.txt` (`11` total packages: `2` direct + `9` transitive; `11` verified Python `3.12` wheel SHA-256 hashes; zero source distributions; zero CUDA/GPU binaries).
+
+| Package | Official publisher and source repository | Locked version | Licence | Purpose | Transitive, native and security review | Approval status |
+|---|---|---|---|---|---|---|
+| `torch` | PyTorch Foundation · [pytorch/pytorch](https://github.com/pytorch/pytorch) | `2.16.0+cpu` | BSD-3-Clause / Apache-2.0 / BSD-2-Clause | Native CPU-only tensor autograd, `nn.LSTM`, causal `Conv1d`, and Transformers (Phases 13–15) | Official CPU-only Linux x86_64 wheel from `download.pytorch.org/whl/cpu` (zero `nvidia-*`/CUDA packages). Transitives: `filelock==4.7.0`, `fsspec==2026.9.0`, `jinja2==3.1.6`, `markupsafe==3.0.4`, `mpmath==1.3.0`, `networkx==3.7`, `setuptools==84.2.1`, `sympy==1.14.0`, `typing-extensions==4.16.0`. Disable pickle-based `torch.load` in favor of verified non-executable weight serialization. | APPROVED AND LOCKED (2026-12-30 UTC) |
+| `numpy` | NumPy Developers · [numpy/numpy](https://github.com/numpy/numpy) | `2.6.0` | BSD-3-Clause / MIT / 0BSD / CC0-1.0 | Compact typed numerical arrays for sequence windows, masks, and metric buffers (Phases 13–16) | Official prebuilt manylinux Python `3.12` wheel; zero Python transitive dependencies. | APPROVED AND LOCKED (2026-12-30 UTC) |
+
+## Advisory and licence audit summary
+
+- **Advisory scan (`2026-12-30 UTC`, `pip-audit 2.10.1` against OSV/PyPI, `--disable-pip --no-deps`):** All `11` packages (`filelock==4.7.0`, `fsspec==2026.9.0`, `jinja2==3.1.6`, `markupsafe==3.0.4`, `mpmath==1.3.0`, `networkx==3.7`, `numpy==2.6.0`, `setuptools==84.2.1`, `sympy==1.14.0`, `torch==2.16.0`, `typing-extensions==4.16.0`) scanned with **`0` known vulnerabilities**.
+- **Transitive licence audit:** All `11` packages use permissive open-source licences (`BSD-3-Clause`, `BSD-2-Clause`, `BSD`, `MIT`, `Apache-2.0`, `PSF-2.0`, `0BSD`, `CC0-1.0`). Zero GPL/AGPL/LGPL packages introduced.
+- **Accelerator separation:** `supply_chain/locks/research-accel.lock.txt` remains empty (`approved_empty_baseline`), enforced by `tools/check_supply_chain.py`.
+- **Scheduled re-review:** Re-audit advisories and wheel hashes on changes, security alerts, or by **2027-03-30 UTC**.
 
 ---
 
@@ -1977,6 +2089,25 @@ The next table shows eligible events, positive events and distinct positive epis
 
 The regional reservation covers every subject whose home or workplace is in the designated municipality. The generator and approved geographic reference bundle are common. The customer and regional assignments can overlap. Scenario and subject challenges can also overlap. Count their union once in the secondary evaluation. Transfer uses only the 9,276 B final targets including 912 positive events in 96 synthetic episodes across 192 positive composite customers. The same population supplies a separate B refit with different eligibility. All comparison results share the support and selection limitations in the [register](docs/research/MODEL_EVALUATION_REGISTER.md).
 
+### Confirmatory Phase 16 populations (P16-CONF-V1a)
+
+**2027-01-02 UTC · synthetic confirmatory releases.** To evaluate Phase 16 without reusing R2c (`A`/`B`) outcomes, two fresh untouched synthetic populations (`GFT-P16-C` and `GFT-P16-D`) were generated under prospective amendment `P16-CONF-V1a` (`48` shards × `16` customers = `768` synthetic subjects per population, `20` local days `2026-11-01T23:00:00Z` to `2026-11-21T23:00:00Z`, `12`/`3`/`2`/`3`-day chronological splits, `6h` purge, `24h` label embargo, `1` paired replicate per shard, fresh disjoint private seed offsets). Both releases passed `verify_evaluation_binding()`, double-entry EUR ledger reconciliation (`768` accounts, `0` unbalanced journals, `0` negative accounts, `0` orphan reversals, `0` EUR net balance), and all six leakage audits (`all_checks_passed = True`).
+
+| Confirmatory release | Manifest SHA-256 | Observable stream SHA-256 | All events | Train | Validation | Calibration | Test | Purged |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| `GFT-P16-C` | `b48de6bc651293ecfd7517f6638f1768dc82fbee2f99877891157d519075578f` | `96a2579a532c10bd91419c154a1f8243c2e85412f6c6072b7824b1c8ad3058d4` | 62,834 | 36,656 | 7,493 | 5,642 | 9,789 | 3,254 |
+| `GFT-P16-D` | `0eab5d4fb51046a1e41b9dc177f8f66cfb3bf2225da0ec372f5eab7ed28b10e5` | `319dc3308cccf0f3432bef649f3d620d550c1707bef233d2ec3018ec74a278c2` | 62,642 | 36,742 | 7,235 | 5,644 | 9,706 | 3,315 |
+
+Unlike R2c (which had `0` calibration positives), `P16-CONF-V1a` passed all `16/16` pre-fit support gates including mature calibration positives across every refit (eligible events / positive events / distinct positive episodes):
+
+| P16-CONF-V1a refit | Train | Validation | Calibration | Chronological test | Reserved subjects (all eligible dates) |
+|---|---:|---:|---:|---:|---:|
+| `C-customer` | 18,988 / 174 / 29 | 3,973 / 136 / 34 | 3,078 / 175 / 35 | 5,243 / 352 / 44 | 12,218 / 479 / 94 |
+| `C-region` | 8,050 / 90 / 15 | 1,656 / 64 / 16 | 1,242 / 80 / 16 | 2,187 / 128 / 16 | 39,466 / 1,389 / 233 |
+| `D-customer` | 19,037 / 156 / 26 | 3,942 / 160 / 40 | 3,046 / 200 / 40 | 5,163 / 328 / 41 | 12,512 / 475 / 91 |
+
+Frozen transfer (`C->D transfer`) scores `9,706` eligible `GFT-P16-D` test targets (`912` positive events across `96` episodes and `192` positive composite subjects). Disclosed limitation: `PAIR-06` benign lookalikes (`valid_travel_without_fraud`) fall on the calibration embargo boundary, yielding `0` eligible benign events on `non_train_eval` and `C->D transfer` (reported as unsupported); legitimate travellers are supported via `observed_legitimate_travel` (`1,062` / `651` benign events). See [the Phase 16 report](docs/delivery/PHASE_16_REPORT.md) and [EVALUATION.md](docs/research/EVALUATION.md#frozen-phase-16-confirmatory-protocol-p16-conf-v1).
+
 ## Dataset identity and scale profiles
 
 | Profile | Config ID | Customers / Shards | Local Days (`Europe/Berlin`) | Chronological Splits (Train / Val / Cal / Test) | Purge / Embargo | Intended use |
@@ -2025,9 +2156,44 @@ The table above describes the historical preset. R2c measures regional refitting
 
 # Model evaluation register
 
-**Synthetic review · 2026-12-31 UTC.** The corrections to split membership, alert selection, average precision and sequence training invalidate the original comparison. Historical trial settings, subgroup counts and negative results remain in the [baseline report](docs/delivery/PHASE_12_REPORT.md) and [sequence report](docs/delivery/PHASE_13_REPORT.md). Each implementation has one record below. Reviewer roles are assigned to research and independent model review. As of 2027-01-01 UTC the owner has accepted the synthetic research decisions. All five candidates retain their research-only disposition.
+**Synthetic review · 2027-01-02 UTC (Phase 16 confirmatory update).** Historical Phase 12–13 compact and R2c synthetic comparison tables are preserved verbatim below. Under [ADR-24](docs/decisions/DECISIONS.md#adr-24--revised-roadmap-scope-deferred-transformer-research-skipped-phases-and-local-only-phase-39-archive), Phase 16 evaluated all five registered implementations on fresh untouched confirmatory populations (`GFT-P16-C` and `GFT-P16-D`, protocol `GFT-BENCH-P16-V1` / `P16-CONF-V1a`) alongside a focused location-uncertainty ablation (`ABL-TCN-*`) and calibration audit (`CAL-*-PLATT-V1`). **`BASE-RULE-TRAVEL-V1`** passed all six predeclared gates `G1`–`G6` and is assigned **`promote-for-lab`** (frozen manifest `8e5edf3cbdf9165c3068a01775b86f194069b50f41f3ab9a7e9af982e8c8435e`, [Phase 16 Model Card](docs/research/MODEL_CARD_PHASE16.md), synthetic lab only). The remaining four registered models (`BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, `NEURAL-CAUSAL-TCN-V1`) and all seven experimental ablation/calibration wrappers are assigned **`retain-for-research`**. All 12 unique model IDs are reconciled below under `T25`. See [PHASE_16_REPORT.md](docs/delivery/PHASE_16_REPORT.md).
 
-## Corrected protocol
+## Confirmatory Phase 16 selection (P16-CONF-V1a)
+
+**Confirmatory synthetic study · 2027-01-02 UTC.** Protocol `P16-CONF-V1` failed pre-fit support gates with zero models fitted (`0` calibration positives) and was replaced pre-fit by prospective amendment `P16-CONF-V1a` ([EVALUATION.md](docs/research/EVALUATION.md#frozen-phase-16-confirmatory-protocol-p16-conf-v1), [DATA_CARD_PHASE11.md](docs/research/DATA_CARD_PHASE11.md#confirmatory-phase-16-populations-p16-conf-v1a)), passing `16/16` pre-fit support gates (`GFT-P16-C`: `62,834` events; `GFT-P16-D`: `62,642` events; `T06 = True`, `parity = True`, `sanity = True`; `result_sha256 = 82a63c3240d4700803d1987df7c987acb9fd88fe7c3e36ae3072c57509b9edc4`). Validation operating budget remained `50.0` total alerts per `1,000` benign events; bold workloads exceed `50.0/1k` at the frozen validation threshold.
+
+**Table P16-1. Five-model confirmatory comparison (representatives; all 27 seed rows in [PHASE_16_REPORT.md](docs/delivery/PHASE_16_REPORT.md)).**
+
+| Model ID (rev) | Score semantics | C-cust test AP / W/1k / Ep | C-reg test AP / W/1k / Ep | D-cust test AP / W/1k / Ep | C->D xfer AP / W/1k / Ep | Calibration audit (C-cust test / xfer) | Predeclared Gates (`G1`–`G6`) | Disposition |
+|---|---|---|---|---|---|---|---|---|
+| `BASE-RULE-TRAVEL-V1` (`12.1`) | `rule_severity` | 0.5712 / 32.51 / 44/44 | 0.5626 / 27.68 / 16/16 | 0.5649 / 29.99 / 41/41 | 0.5717 / 37.41 / 96/96 | Non-probability (inapplicable) | **ALL PASS** (`G1`–`G6`) | **`promote-for-lab`** |
+| `BASE-STAT-ROBUST-MAD-V1` (`12.1`) | `unsupervised_anomaly` | 0.7044 / 26.99 / 44/44 | 0.6881 / 22.34 / 16/16 | 0.8241 / **79.63** / 41/41 | 0.6784 / 32.41 / 96/96 | Non-probability (inapplicable) | FAIL `G2` (`D-test 79.63`) | `retain-for-research` |
+| `BASE-TAB-LOGREG-V1` (`12.1`) | `uncalibrated_probability` | 0.2278 / 10.84 / 44/44 | 0.2225 / 10.20 / 16/16 | 0.2244 / 9.93 / 40/41 | 0.3921 / 22.63 / 95/96 | Platt degraded Brier (`0.0605->0.0627`, `0.0747->0.0865`) | FAIL `G3`, `G5` | `retain-for-research` |
+| `NEURAL-LSTM-AE-V1` (`13.1`) | `unsupervised_anomaly` | 0.3630 / **145.37** / 44/44 | 0.3643 / **149.10** / 16/16 | 0.3816 / **162.77** / 41/41 | 0.3028 / **140.21** / 90/96 | Non-probability (inapplicable) | FAIL `G2`, `G3`, `G4` (VPN FCR `18.95%`) | `retain-for-research` *(unsuitable for lab)* |
+| `NEURAL-CAUSAL-TCN-V1` (`13.1`) | `calibrated_probability` via Platt (raw `uncalibrated_probability`) | 0.9423 / **79.94** / 44/44 | 0.7232 / **68.48** / 16/16 | 0.8138 / **58.74** / 41/41 | 0.9421 / **119.63** / 96/96 | Platt PASS: ECE `0.0543->0.0172` / `0.0540->0.0197`; Brier `0.0517->0.0107` / `0.0504->0.0162` | FAIL `G2` (8/9 fits `>50/1k`; `thr=1e-6` saturation) | `retain-for-research` |
+
+**Table P16-2. T25 complete 12-ID model register reconciliation (Phase 16 confirmatory + ablation + calibration).**
+
+| Model ID | Family / Variant | Rev | Scope & Artifact / Calibrator SHA-256 (prefix) | Primary Phase 16 Evidence | Disposition |
+|---|---|---:|---|---|---|
+| `BASE-RULE-TRAVEL-V1` | Deterministic rule (`rule_severity`) | 12.1 | Frozen lab manifest `8e5edf3c...` · artifact `b2c75dc0...` | Passed `G1`–`G6`; `C-test AP 0.5712`, `xfer AP 0.5717`, `W 27.7–37.4/1k`, `p50 0.96 µs` | **`promote-for-lab`** |
+| `BASE-STAT-ROBUST-MAD-V1` | Statistical (`unsupervised_anomaly`) | 12.1 | Artifact `531402b3...` | Failed `G2` (`D-test 79.63/1k`); `C-test AP 0.7044`, `xfer AP 0.6784`, `p50 7.71 µs` | `retain-for-research` |
+| `BASE-TAB-LOGREG-V1` | Classical tabular (`uncalibrated_probability`) | 12.1 | Artifact `da0689ed...` · cal `c78e3278...` | Failed `G3` (rec `0.12–0.21`) & `G5` (Brier degraded); `C-test AP 0.2278` | `retain-for-research` |
+| `NEURAL-LSTM-AE-V1` | Sequence autoencoder (`unsupervised_anomaly`) | 13.1 | Artifact `b0cc12b5...` (rep seed `1301`) | Failed `G2` (`138.6–177.1/1k`), `G3` (`AP < 0.40`), `G4` (VPN FCR `18.95%` / `10.01%`) | `retain-for-research` *(unsuitable for lab)* |
+| `NEURAL-CAUSAL-TCN-V1` | Causal multi-label TCN (`calibrated_probability` via Platt) | 13.1 | Artifact `cd19e1e0...` (rep seed `1302`) · cal `0cd8f857...` | Failed `G2` (`58.7–119.6/1k`, `thr=1e-6`); highest AP (`0.9423` / `0.9421`); Platt PASS | `retain-for-research` |
+| `ABL-TCN-NO-GEO-V1` | Ablation Variant A (`43` dims, no geo) | 13.1 | Rep seed `1302` (`0.0` geo leakage, `0.0` causal diff) | `C-test AP 0.8904`, `xfer AP 0.9240`; matched-recall `gap=0` on 3/3 seeds (`VPN FCR 0.54%`) | `retain-for-research` |
+| `ABL-TCN-OBS-GEO-ONLY-V1` | Ablation Variant B (`46` dims, obs geo only) | 13.1 | Rep seed `1301` (`0.0` uncert leakage, `0.0` causal diff) | `C-test AP 0.9416`, `xfer AP 0.9456`; matched-recall `thr=0.0` collapse on 2/3 seeds confounded by 6-decimal quantization (`H-02`) | `retain-for-research` |
+| `ABL-TCN-GEO-UNCERT-V1` | Ablation Variant C (`59` dims, geo + uncertainty) | 13.1 | Rep seed `1302` (exact match to `NEURAL-CAUSAL-TCN-V1`) | `C-test AP 0.9423`, `xfer AP 0.9421`; lower missing-GPS FCR vs B, overlapping VPN/mobile CIs; matched-recall B-vs-C inconclusive (`H-02`) | `retain-for-research` |
+| `ABL-TCN-NO-DEVICE-V1` | Ablation Variant D1 (`51` dims, no device) | 13.1 | Rep seed `1301` (`0.0` device leakage, `0.0` causal diff) | Largest AP drop (`C-test AP 0.5882–0.7150`, `xfer AP 0.6761–0.8178`); strong device dependence | `retain-for-research` |
+| `ABL-TCN-NO-FINANCIAL-V1` | Ablation Variant D2 (`45` dims, no financial) | 13.1 | Rep seed `1303` (`0.0` financial leakage, `0.0` causal diff) | High seed variance (`C-test AP 0.5417–0.9531`, rep `0.8773`, `xfer AP 0.8762`) | `retain-for-research` |
+| `CAL-TAB-LOGREG-PLATT-V1` | Post-hoc Platt wrapper (`BASE-TAB-LOGREG-V1`) | 16.0 | Calibrator `c78e3278...` (`a=0.0000`, `b=-2.8060`) | Calibration-only fit (`n=3,078`, `175` pos); cut ECE (`0.0587->0.0101`) but degraded Brier (`0.0605->0.0627`) | `retain-for-research` |
+| `CAL-CAUSAL-TCN-PLATT-V1` | Post-hoc Platt wrapper (`NEURAL-CAUSAL-TCN-V1`) | 16.0 | Calibrator `0cd8f857...` (`a=3.1893`, `b=39.8827`) | Calibration-only fit (`n=3,078`, `175` pos); cut test/xfer ECE (`0.0172`/`0.0197`) & Brier (`0.0107`/`0.0162`) | `retain-for-research` |
+
+## Historical corrected protocol (Phases 12–13)
+
+**Synthetic review · 2026-12-31 UTC.** The corrections to split membership, alert selection, average precision and sequence training invalidate the original Phase 12–13 compact comparison. Historical trial settings, subgroup counts and negative results remain in the [baseline report](docs/delivery/PHASE_12_REPORT.md) and [sequence report](docs/delivery/PHASE_13_REPORT.md). As of 2027-01-01 UTC the owner accepted the Phase 12–13 synthetic research decisions.
+
+### Corrected compact protocol
 
 Run `bench-1.1` on the Phase 11 compact fixture using the default Phase 12 protocol and the Phase 13 default three-seed CPU configuration. Keep validation and calibration out of aggregate evaluation. Reserve customer and scenario participants throughout model selection. Use the same target events and the validation operating budget across all five candidates. The [evaluation protocol](docs/research/EVALUATION.md) defines eligibility and score handling.
 
@@ -2182,52 +2348,23 @@ The comparison uses the travel rule and robust MAD at the same validation budget
 
 ## Model record — BASE-RULE-TRAVEL-V1
 
-**Travel rule.** Apply a deterministic travel and session rule to independently supported physical locations. The single false alarm and five missed events prevent a clean operating claim.
+**Travel rule.** Apply a deterministic travel and session rule to independently supported physical locations (`score_semantics = "rule_severity"`, non-probability). On the historical compact fixture, the single false alarm and five missed events prevented an operating claim. Under Phase 16 confirmatory `P16-CONF-V1a`, `BASE-RULE-TRAVEL-V1` (`speed_threshold_mps = 35.0`, `threshold = 0.4`) passed all six predeclared gates `G1`–`G6` (`C-test AP 0.5712`, `xfer AP 0.5717`, `W 27.68–37.41/1k`, `100%` episode recall across all four slices and unseen `PAIR-08`, `p50 0.96 µs`) and is assigned **`promote-for-lab`** (frozen synthetic-lab manifest `8e5edf3cbdf9165c3068a01775b86f194069b50f41f3ab9a7e9af982e8c8435e`; see [MODEL_CARD_PHASE16.md](docs/research/MODEL_CARD_PHASE16.md)).
 
 ## Model record — BASE-STAT-ROBUST-MAD-V1
 
-**Robust MAD.** Fit medians, scaled median absolute deviations and discrete surprise on benign training histories. Structural missingness and heavy-tailed observations motivate this frozen statistical baseline. Three detected events came from a small number of synthetic episodes. Zero false alerts here cannot establish the expected review burden.
+**Robust MAD.** Fit medians, scaled median absolute deviations and discrete surprise on benign training histories (`score_semantics = "unsupervised_anomaly"`, non-probability). Under Phase 16 confirmatory `P16-CONF-V1a`, it achieved higher mean confirmatory AP (`0.7238`) and very low benign FCR (`<= 0.07%`) on `C-customer`/`transfer`, but breached the `<= 50/1k` alert budget on `D-customer` (`79.63/1k`, failing `G2`) and had low `identity_compromise` (`3/34`) and `inconsistent_device_observations` (`1/25`) recall on `C-customer`. Disposition: **`retain-for-research`**.
 
 ## Model record — BASE-TAB-LOGREG-V1
 
-**Logistic regression.** Fit a regularized linear model to observable tabular signals and missingness indicators. All four test alerts were false. The predicted probabilities are uncalibrated.
+**Logistic regression.** Fit a regularized linear model to observable tabular signals and missingness indicators (`score_semantics = "uncalibrated_probability"`). Under Phase 16 confirmatory `P16-CONF-V1a`, it stayed within alert budget (`9.93–22.63/1k`) but failed `G3` (event recall `0.122–0.209`, AP `0.2225–0.3921`) and `G5` (`CAL-TAB-LOGREG-PLATT-V1` collapsed to slope `0.0` and degraded Brier `0.0605 -> 0.0627` on test and `0.0747 -> 0.0865` on transfer). Disposition: **`retain-for-research`**.
 
 ## Model record — NEURAL-LSTM-AE-V1
 
-**Masked LSTM autoencoder.** Reconstruct observed values on eligible benign histories. Use the reconstruction loss as an anomaly score. On the compact fixture no run found a useful validation operating point under budget. All three disabled alerts.
+**Masked LSTM autoencoder.** Reconstruct observed values on eligible benign histories (`score_semantics = "unsupervised_anomaly"`, non-probability). Under Phase 16 confirmatory `P16-CONF-V1a`, it failed three predeclared gates: `G2` (`138.6–177.1/1k` across all 9 fits with `460–1,072` false alerts), `G3` (`AP 0.303–0.382 < 0.40`), and `G4` (VPN FCR `18.95%`/`10.01%`, mobile FCR `6.49%`/`9.26%`, legitimate-travel FCR `6.50%`/`8.45%`). Unsuitable for lab promotion; retained only as a pre-frozen post-Phase-32 comparator (`mean AP 0.3529 >= 0.25`). Disposition: **`retain-for-research`**.
 
 ## Model record — NEURAL-CAUSAL-TCN-V1
 
-**Causal TCN.** Predict incident presence and supported concurrent threat families using left-padded temporal convolutions. On the compact fixture all runs missed the eight test positives at their selected cutoffs. One emitted five false alerts. Ranking varied sharply across runs. Unsupported threat heads have no estimate.
-
----
-
-# CPU-only research dependency proposal (Phase 13 neural sequence track)
-
-**Status: APPROVED BY OWNER AND LOCKED (2026-12-30 UTC, Phase 13; next review due 2027-03-30 UTC).** Exact wheel SHA-256 locks are recorded in `supply_chain/locks/research-cpu.lock.txt` and governed by [supply_chain/policy.json](supply_chain/policy.json). Core offline tools, Foundation storage/API/dashboard services, and Phase 12 baselines remain completely independent of this track. Optional accelerator wheels (`research-accel.lock.txt`) remain empty and isolated.
-
-## Scope and trust boundary
-
-- **Purpose:** Enable bounded, deterministic CPU-only training and evaluation for Phase 13 (`LSTM Autoencoder` and `Causal TCN`), Phase 14 (`Causal Event Transformer`), and Phase 15 (`Multimodal Geospatial Transformer`) under [the deep learning design](docs/research/DEEP_LEARNING.md) and [the dependency security policy](docs/delivery/DEPENDENCIES.md).
-- **Trusted origins:** Official PyTorch CPU wheel index (`https://download.pytorch.org/whl/cpu`) for `torch==2.16.0+cpu` (zero CUDA/NVIDIA libraries) and PyPI (`https://pypi.org/simple/`) for `numpy==2.6.0` and transitive pure-Python/manylinux wheels.
-- **Install discipline:** Strictly hash-checked, wheel-only, no-deps installation (`pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple/ --require-hashes --only-binary=:all: --no-deps -r supply_chain/locks/research-cpu.lock.txt`).
-- **Serialization security:** Model checkpoints MUST store weights strictly as JSON-serialized numeric arrays / verified tensor manifests with SHA-256 digests (`weights_only` / non-pickle formats); `pickle` or untrusted serialized executable checkpoints are forbidden.
-
-## Approved CPU-only research packages
-
-Target lockfile: `supply_chain/locks/research-cpu.lock.txt` (`11` total packages: `2` direct + `9` transitive; `11` verified Python `3.12` wheel SHA-256 hashes; zero source distributions; zero CUDA/GPU binaries).
-
-| Package | Official publisher and source repository | Locked version | Licence | Purpose | Transitive, native and security review | Approval status |
-|---|---|---|---|---|---|---|
-| `torch` | PyTorch Foundation · [pytorch/pytorch](https://github.com/pytorch/pytorch) | `2.16.0+cpu` | BSD-3-Clause / Apache-2.0 / BSD-2-Clause | Native CPU-only tensor autograd, `nn.LSTM`, causal `Conv1d`, and Transformers (Phases 13–15) | Official CPU-only Linux x86_64 wheel from `download.pytorch.org/whl/cpu` (zero `nvidia-*`/CUDA packages). Transitives: `filelock==4.7.0`, `fsspec==2026.9.0`, `jinja2==3.1.6`, `markupsafe==3.0.4`, `mpmath==1.3.0`, `networkx==3.7`, `setuptools==84.2.1`, `sympy==1.14.0`, `typing-extensions==4.16.0`. Disable pickle-based `torch.load` in favor of verified non-executable weight serialization. | APPROVED AND LOCKED (2026-12-30 UTC) |
-| `numpy` | NumPy Developers · [numpy/numpy](https://github.com/numpy/numpy) | `2.6.0` | BSD-3-Clause / MIT / 0BSD / CC0-1.0 | Compact typed numerical arrays for sequence windows, masks, and metric buffers (Phases 13–16) | Official prebuilt manylinux Python `3.12` wheel; zero Python transitive dependencies. | APPROVED AND LOCKED (2026-12-30 UTC) |
-
-## Advisory and licence audit summary
-
-- **Advisory scan (`2026-12-30 UTC`, `pip-audit 2.10.1` against OSV/PyPI, `--disable-pip --no-deps`):** All `11` packages (`filelock==4.7.0`, `fsspec==2026.9.0`, `jinja2==3.1.6`, `markupsafe==3.0.4`, `mpmath==1.3.0`, `networkx==3.7`, `numpy==2.6.0`, `setuptools==84.2.1`, `sympy==1.14.0`, `torch==2.16.0`, `typing-extensions==4.16.0`) scanned with **`0` known vulnerabilities**.
-- **Transitive licence audit:** All `11` packages use permissive open-source licences (`BSD-3-Clause`, `BSD-2-Clause`, `BSD`, `MIT`, `Apache-2.0`, `PSF-2.0`, `0BSD`, `CC0-1.0`). Zero GPL/AGPL/LGPL packages introduced.
-- **Accelerator separation:** `supply_chain/locks/research-accel.lock.txt` remains empty (`approved_empty_baseline`), enforced by `tools/check_supply_chain.py`.
-- **Scheduled re-review:** Re-audit advisories and wheel hashes on changes, security alerts, or by **2027-03-30 UTC**.
+**Causal TCN.** Predict incident presence and supported concurrent threat families using left-padded temporal convolutions (raw `uncalibrated_probability`; `calibrated_probability` only via `CAL-CAUSAL-TCN-PLATT-V1`). Under Phase 16 confirmatory `P16-CONF-V1a`, it achieved the strongest confirmatory discrimination (`C-test AP 0.9423`, `xfer AP 0.9421`, `p50 884.6 µs`), passed `G1`, `G3`, `G4` (all supported subgroup FCRs `<= 1.75%`), `G5` (Platt calibration reduced ECE `0.0543 -> 0.0172` and Brier `0.0517 -> 0.0107`), and `G6`, and hosted the 5-variant × 3-seed location-uncertainty ablation (`0.0` causal diff across all 15 runs). However, it failed `G2` (`58.7–119.6/1k` on 8/9 fits) and showed severe logit overfitting (`val BCE 5.75–15.41`, `thr = 1e-6`, `D-cust` seed `1301` dropping to `AP = 0.3051`). Disposition: **`retain-for-research`**.
 
 ---
 
@@ -2328,4 +2465,86 @@ The compact benchmark profiled both sequence lengths on CPU. The earlier profile
 
 ## Scope of approval and review date
 
-- **Review date:** 2027-01-01 UTC. Independent technical review passed with limitations for synthetic research. Both models remain experimental. The alert budget and regional error rates preclude promotion. See the [review record](docs/delivery/PHASE_13_REPORT.md#synthetic-research-closure).
+- **Phase 13 review date:** 2027-01-01 UTC. Independent technical review passed with limitations for synthetic research. Both models remain experimental. The alert budget and regional error rates preclude promotion. See the [review record](docs/delivery/PHASE_13_REPORT.md#synthetic-research-closure).
+- **Phase 16 confirmatory update (2027-01-02 UTC):** Both neural models were evaluated on fresh untouched confirmatory populations (`GFT-P16-C` and `GFT-P16-D`) under `P16-CONF-V1a` ([PHASE_16_REPORT.md](docs/delivery/PHASE_16_REPORT.md), [MODEL_EVALUATION_REGISTER.md](docs/research/MODEL_EVALUATION_REGISTER.md#confirmatory-phase-16-selection-p16-conf-v1a)). Both remain **`retain-for-research`** (not promoted for Phase 17 lab use; `BASE-RULE-TRAVEL-V1` was promoted and frozen instead — see [MODEL_CARD_PHASE16.md](docs/research/MODEL_CARD_PHASE16.md)):
+  - **`NEURAL-LSTM-AE-V1`:** Failed predeclared gates `G2` (workload `138.6–177.1/1k` across all 9 fits due to `460–1,072` false alerts), `G3` (`AP = 0.303–0.382 < 0.40`), and `G4` (VPN FCR `18.95%` / `10.01%`, mobile FCR `6.49%` / `9.26%`, legitimate-travel FCR `6.50%` / `8.45%`). Training losses converged `0.90–0.91 -> 0.35–0.39` (val `0.43–0.46`). Score remains non-probability (`unsupervised_anomaly`). Unsuitable for lab promotion; retained strictly as a historical post-Phase-32 comparator.
+  - **`NEURAL-CAUSAL-TCN-V1`:** Achieved the highest confirmatory ranking discrimination (`C-cust test AP = 0.9423`, `C->D transfer AP = 0.9421`, `C-reg AP = 0.7232`, `D-cust AP = 0.8138`), passed `G1`, `G3`, `G4` (all supported subgroup FCRs `<= 1.75%`), `G5` (Platt calibration `CAL-CAUSAL-TCN-PLATT-V1` fitted strictly on the calibration split reduced test ECE `0.0543 -> 0.0172`, Brier `0.0517 -> 0.0107`, transfer ECE `0.0540 -> 0.0197`, Brier `0.0504 -> 0.0162`), and `G6` (`p50 = 884.61 µs/event`), and served as the host model for the 5-variant × 3-seed focused location-uncertainty ablation (`0.0` causal future-perturbation diff across all 15 runs). However, it failed `G2` (`58.7–119.6` total alerts/1k benign on 8/9 fits) and exhibited severe logit overfitting (final training BCE `< 1.3e-4` vs validation BCE `5.75–15.41`, saturating validation thresholds at `1e-6` and causing seed `1301` on `D-customer` to drop to `AP = 0.3051`). Raw TCN outputs remain `uncalibrated_probability`; calibrated probability interpretation applies only through `CAL-CAUSAL-TCN-PLATT-V1`.
+
+---
+
+# Frozen lab candidate model card (Phase 16)
+
+> **SYNTHETIC LAB ONLY:** This model card documents the Phase 16 frozen synthetic-lab candidate (`BASE-RULE-TRAVEL-V1`, revision `12.1`) selected under protocol `GFT-BENCH-P16-V1` (`P16-CONF-V1a`) for Phase 17 local lab inference. It uses 100% synthetic populations and carries zero production, institutional, or compliance approval.
+
+## Intended use, owner and unsupported uses
+
+- **Intended use:** Deterministic, reproducible synthetic-lab risk scoring for Phase 17–32 integration, local inference, explanation, IAM, governance, and adoption testing without requiring deferred Phase 14/15 Transformer architectures.
+- **Accountable role:** ML Research Owner / Project Owner (synthetic lab phase).
+- **Unsupported uses:** Production payment blocking, autonomous account freezing, identity verification overrides, calibrated fraud-probability interpretation (`score_semantics = "rule_severity"` is a bounded heuristic severity score, not a probability), or scoring real customer data.
+
+## Input rights, synthetic assumptions and source coverage
+
+- **Datasets:** Fresh synthetic Phase 16 confirmatory populations `GFT-P16-C` (`62,834` events) and `GFT-P16-D` (`62,642` events) documented in [DATA_CARD_PHASE11.md](docs/research/DATA_CARD_PHASE11.md#confirmatory-phase-16-populations-p16-conf-v1a), using licensed public NRW geography `GEO-NRW-MS-DO@2026.12.30-r1` (`dl-de/zero-2-0`, `ODbL-1.0`, `CC-BY-4.0`).
+- **Observable boundary:** Strictly consumes `feat-1.0` `PointInTimeFeatureVector` inputs admitted by `FeatureConsumerBoundary` (zero truth fields, zero future outcomes, explicit `None` missingness, `ADR-13` / `T04` physical-travel non-fabrication).
+
+## Dataset manifest, schema, split and seed IDs
+
+- **Protocol:** `GFT-BENCH-P16-V1` (`P16-CONF-V1a`, `48` shards × `16` customers × `20` local days × `1` paired replicate; `12`/`3`/`2`/`3`-day chronological splits; `6h` purge; `24h` label embargo).
+- **`GFT-P16-C` manifest SHA-256:** `b48de6bc651293ecfd7517f6638f1768dc82fbee2f99877891157d519075578f`.
+- **`GFT-P16-D` manifest SHA-256:** `0eab5d4fb51046a1e41b9dc177f8f66cfb3bf2225da0ec372f5eab7ed28b10e5`.
+- **Feature schema:** `feat-1.0` (`sequence_schema_version = None`). Private replay seed offsets remain isolated in the private evaluation manifest (`ADR-21`).
+
+## Time cutoffs, missingness and leakage controls
+
+- Verified `T06` future-invariance (`t06_future_invariance_verified = True`) and bit-for-bit offline/online replay parity (`offline_online_parity_verified = True`) on both `GFT-P16-C` and `GFT-P16-D`.
+- Physical travel speed (`implied_min_physical_speed_mps`) is computed strictly from consecutive same-device `physical.estimate` records with `confidence >= 0.80` and explicit uncertainty-radius subtraction; network endpoints (`network.endpoint`) and missing GPS are never treated as proof of physical presence.
+
+## Model, calibrator, thresholds, training and artifact versions
+
+| Field | Frozen value |
+|---|---|
+| Manifest format | `geofintrust-lab-freeze-v1` (`synthetic_lab_only = True`) |
+| Candidate model ID / revision | `BASE-RULE-TRAVEL-V1` / `12.1` |
+| Model family / artifact format | `rule` / `deterministic-rule-v12.1` |
+| Preprocessing version | `feat-1.0 observable point-in-time (no scaler)` |
+| Frozen rule parameter | `speed_threshold_mps = 35.0` (validation-selected from `{35.0, 75.0, 150.0}`) |
+| Frozen operating threshold | `0.4` |
+| Score semantics | `rule_severity` (non-probability score; Brier/ECE inapplicable) |
+| Calibrator | `None` |
+| Policy / Geography / Protocol | `DEMO-PAY@1` / `GEO-NRW-MS-DO@2026.12.30-r1` / `GFT-BENCH-P16-V1` |
+| Artifact SHA-256 | `b2c75dc09dfdad05f655f63d73c03a5ef5672f55ce36b1f128a3959630fc60e5` |
+| Manifest SHA-256 | `8e5edf3cbdf9165c3068a01775b86f194069b50f41f3ab9a7e9af982e8c8435e` |
+
+## Matched baselines, prevalence, metrics and uncertainty
+
+Evaluated against `BASE-STAT-ROBUST-MAD-V1`, `BASE-TAB-LOGREG-V1`, `NEURAL-LSTM-AE-V1`, and `NEURAL-CAUSAL-TCN-V1` on identical splits ([MODEL_EVALUATION_REGISTER.md](docs/research/MODEL_EVALUATION_REGISTER.md#confirmatory-phase-16-selection-p16-conf-v1a) and [PHASE_16_REPORT.md](docs/delivery/PHASE_16_REPORT.md)):
+
+| Confirmatory slice | Pos / Total | Val W/1k | Eval W/1k (`<=50`) | AP (95% CI) | TP / FP | Prec | Rec | Ep Rec | Mean TTD (s) |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| `C-customer test` | 352 / 5,243 | 16.68 | 32.51 | 0.5712 (0.522–0.610) | 143 / 16 | 0.899 | 0.406 | 44/44 | 5.00 |
+| `C-region test` | 128 / 2,187 | 15.70 | 27.68 | 0.5626 (0.497–0.635) | 53 / 4 | 0.930 | 0.414 | 16/16 | 5.00 |
+| `D-customer test` | 328 / 5,163 | 16.92 | 29.99 | 0.5649 (0.519–0.611) | 130 / 15 | 0.897 | 0.396 | 41/41 | 6.68 |
+| `C->D frozen transfer` | 912 / 9,706 | C fixed | 37.41 | 0.5717 (0.537–0.599) | 311 / 18 | 0.945 | 0.341 | 96/96 | 5.72 |
+| `Unseen PAIR-08` | 528 / 1,008 | C fixed | — | 0.9234 | 158 / 0 | 1.000 | 0.299 | 48/48 | 5.00 |
+
+## Subgroup results, abstention and failure examples
+
+- **Coverage:** `1.000` on all supported subgroups (no abstention); `0.000` on `valid_travel_without_fraud` (`0` eligible events — explicitly unsupported, cannot establish zero error rate).
+- **Supported benign subgroup FCR (`non_train_eval` / `C->D transfer`):** `established_vpn_users`: `0.00%` (`0/1,863`) / `0.00%` (`0/859`); `mobile_network_users`: `1.00%` (`53/5,304`, CI `[0.76%, 1.31%]`) / `0.29%` (`8/2,755`, CI `[0.11%, 0.49%]`); `observed_legitimate_travel`: `0.00%` (`0/1,062`) / `0.00%` (`0/651`); `missing_gps`: `1.48%` (`211/14,295`) / `0.23%` (`17/7,371`); `low_history_cold_start`: `0.00%` (`0/799`) / `0.00%` (`0/4`, small n).
+- **Known failure modes and trade-offs:** `new_beneficiary_transfers` FCR reached `6.71%` (`132/1,968`, CI `[5.90%, 7.71%]`) on `non_train_eval` (`1.45%` on `transfer`); event-level recall on `familiar_device_compromise` was `25.2%` (`34/135`) compared to `53.3%` for `NEURAL-CAUSAL-TCN-V1`; overall event recall (`34.1%–41.4%`) and AP (`0.56–0.57`) trail `NEURAL-CAUSAL-TCN-V1` (`AP 0.72–0.94`), which was retained for research because it failed the `<= 50/1k` total-alert budget gate (`G2`) and exhibited logit saturation (`thr = 1e-6`).
+
+## Generic execution mode, peak application memory, throughput and tail latency
+
+- **Execution mode:** `cpu-only` (zero PyTorch or accelerator dependency required for inference).
+- **Single-event model-only latency:** median `0.79–1.12 µs/event`, p95 `1.10–1.65 µs/event`, p99 `1.43–2.26 µs/event` (well under the `5,000 µs` `G6` bound).
+- **Fit duration / benchmark process peak RSS:** `0.007–0.018 s` rule parameter check; full benchmark process RSS `991.0–1,659.7 MiB` (dominated by synthetic dataset fixtures in memory, not rule weights).
+
+## Monitoring, retraining and rollback triggers
+
+- Any tamper or mismatch against `artifact_sha256` or `manifest_sha256` must fail closed in Phase 17 model loading.
+- If deferred Phase 14/15 research resumes after Phase 32 under separate owner authorization and selects a new model on a fresh untouched population, Phase 17 and all affected downstream checks (integration, security, performance, packaging, adoption) must be repeated while preserving the original Phase 32 evidence tied to `BASE-RULE-TRAVEL-V1` (`ADR-24`).
+- Rollback requires no model weight downgrade because `BASE-RULE-TRAVEL-V1` is deterministic and aligns directly with `DEMO-PAY@1`.
+
+## Scope of approval and review date
+
+- **Review date:** `2027-01-02 UTC`. Promoted and frozen for **synthetic lab use only** (Phase 17 input); not approved for real banking operations or external deployment. See [PHASE_16_REPORT.md](docs/delivery/PHASE_16_REPORT.md).
