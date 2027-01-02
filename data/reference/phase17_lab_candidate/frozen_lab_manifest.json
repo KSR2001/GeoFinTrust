@@ -1,0 +1,26 @@
+{
+  "artifact_format": "deterministic-rule-v12.1",
+  "artifact_sha256": "b2c75dc09dfdad05f655f63d73c03a5ef5672f55ce36b1f128a3959630fc60e5",
+  "benchmark_protocol_id": "GFT-BENCH-P16-V1",
+  "calibrator": null,
+  "candidate_model_id": "BASE-RULE-TRAVEL-V1",
+  "confirmatory_dataset_ids": [
+    "GFT-P16-C",
+    "GFT-P16-D"
+  ],
+  "feature_schema_version": "feat-1.0",
+  "geography_dataset_version_id": "GEO-NRW-MS-DO@2026.12.30-r1",
+  "implementation_revision": "12.1",
+  "manifest_format": "geofintrust-lab-freeze-v1",
+  "manifest_sha256": "8e5edf3cbdf9165c3068a01775b86f194069b50f41f3ab9a7e9af982e8c8435e",
+  "model_family": "rule",
+  "policy_version": "DEMO-PAY@1",
+  "preprocessing_version": "feat-1.0 observable point-in-time (no scaler)",
+  "score_semantics": "rule_severity",
+  "selected_parameters": {
+    "speed_threshold_mps": 35.0
+  },
+  "selected_threshold": 0.4,
+  "sequence_schema_version": null,
+  "synthetic_lab_only": true
+}
